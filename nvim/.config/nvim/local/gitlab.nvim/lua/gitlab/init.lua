@@ -86,7 +86,8 @@ local function open(url)
 end
 
 -- Authenticated GET against the GitLab REST API. Returns decoded JSON or nil.
-local function api_get(path, query)
+-- The API base URL and token, or nil when either isn't set.
+local function api_auth()
     local host = (M._config and M._config.host) or os.getenv("GITLAB_HOST") or ""
     if host == "" then
         vim.notify("GITLAB_HOST not set", vim.log.levels.WARN)
@@ -97,14 +98,53 @@ local function api_get(path, query)
         vim.notify("GITLAB_TOKEN not set", vim.log.levels.WARN)
         return nil
     end
-    local res = curl.get("https://" .. host .. "/api/v4/" .. path, {
-        headers = { ["PRIVATE-TOKEN"] = token },
-        query = query,
-    })
+    return "https://" .. host .. "/api/v4/", token
+end
+
+local function decode(res)
     if not res or res.status < 200 or res.status >= 300 then
         return nil
     end
     return vim.json.decode(res.body)
+end
+
+local function api_get(path, query)
+    local base, token = api_auth()
+    if not base then
+        return nil
+    end
+    return decode(curl.get(base .. path, {
+        headers = { ["PRIVATE-TOKEN"] = token },
+        query = query,
+    }))
+end
+
+-- GET every path at once and wait for all of them: one result per path, nil
+-- where a call failed.
+local function api_get_all(paths)
+    local base, token = api_auth()
+    if not base then
+        return {}
+    end
+    local responses, pending = {}, #paths
+    for i, path in ipairs(paths) do
+        curl.get(base .. path, {
+            headers = { ["PRIVATE-TOKEN"] = token },
+            callback = function(res)
+                responses[i] = res
+                pending = pending - 1
+            end,
+            on_error = function()
+                pending = pending - 1
+            end,
+        })
+    end
+    vim.wait(30000, function() return pending == 0 end, 10)
+    local results = {}
+    for i = 1, #paths do
+        results[i] = decode(responses[i])
+    end
+    return results
 end
 
 -- The three date strings the events API needs for a single day. `after` and
@@ -163,10 +203,17 @@ M.worked_on = function(offset)
         end
     end
 
+    -- One call per merge request, all at once: one after another takes seconds.
+    local paths = {}
+    for i, key in ipairs(order) do
+        paths[i] = string.format("projects/%d/merge_requests/%d", mrs[key].pid, mrs[key].iid)
+    end
+    local details = api_get_all(paths)
+
     local items = {}
-    for _, key in ipairs(order) do
+    for i, key in ipairs(order) do
         local mr = mrs[key]
-        local detail = api_get(string.format("projects/%d/merge_requests/%d", mr.pid, mr.iid))
+        local detail = details[i]
         if detail then
             local actions = {}
             for a in pairs(mr.actions) do table.insert(actions, a) end
