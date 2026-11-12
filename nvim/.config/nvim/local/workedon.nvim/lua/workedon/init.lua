@@ -18,7 +18,25 @@ local function suffix(extra, mrs)
     return out
 end
 
--- Combine Jira and GitLab activity for a day offset (0 = today, -1 =
+-- What Argus saw that day (`argus worked-on <offset>`): Argus tickets landed as done and
+-- Claude sessions that finished a turn, each with its ticket key (or nil).
+local function argus_worked_on(offset)
+    local bin = vim.fn.exepath("argus")
+    if bin == "" then
+        bin = vim.fn.expand("~/Applications/Argus.app/Contents/MacOS/Argus")
+    end
+    if vim.fn.executable(bin) == 0 then
+        return {}
+    end
+    local out = vim.fn.system({ bin, "worked-on", tostring(offset) })
+    if vim.v.shell_error ~= 0 then
+        return {}
+    end
+    local ok, data = pcall(vim.json.decode, out, { luanil = { object = true } })
+    return ok and data.items or {}
+end
+
+-- Combine Jira, GitLab and Argus activity for a day offset (0 = today, -1 =
 -- yesterday) into WORK ON / REVIEWED todo lines, then insert them under the
 -- date heading in the current buffer. Deduped by JIRA key; Jira takes
 -- precedence, GitLab MR refs are appended to the matching Jira line.
@@ -30,6 +48,7 @@ local function WorkedOn(offset)
 
     local jira_items = ok_j and jira.worked_on(offset) or {}
     local gl_items = ok_g and gitlab.worked_on(offset) or {}
+    local argus_items = argus_worked_on(offset)
     local target_date = ok_j and jira.offset_date(offset) or os.date("%Y-%m-%d")
 
     -- WORK ON, keyed by ticket so a Jira ticket and its MRs collapse to one line.
@@ -58,6 +77,16 @@ local function WorkedOn(offset)
             else
                 work_add(key, { text = link(it.title, it.url), extra = it.actions, mrs = {} })
             end
+        end
+    end
+
+    -- Argus: tickets and Claude sessions Jira and GitLab didn't surface, one line per ticket.
+    for _, it in ipairs(argus_items) do
+        local key = it.key or ("argus:" .. it.title)
+        if not work[key] then
+            local title = it.kind == "argus-ticket" and (it.key .. ": " .. it.title) or it.title
+            local text = it.url and link(title, it.url) or (title:gsub("[%[%]]", ""))
+            work_add(key, { text = text, extra = it.kind == "argus-ticket" and it.detail or nil, mrs = {} })
         end
     end
 
