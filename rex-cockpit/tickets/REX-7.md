@@ -1,6 +1,6 @@
 # REX-7: ⌘J folder jump
 
-Status: open
+Status: done
 
 ## Desired output
 

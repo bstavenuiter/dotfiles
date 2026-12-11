@@ -37,7 +37,7 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   at the start of a renamed session label: a rename to `fix-login-redirect` becomes `DOOZER-1264 fix-login-redirect`.
   The key comes from the new label, the old label, or the folder name of a terminal in the session. Sessions without
   a ticket keep their name.
-- **⌘J** (palette: Next Waiting Session) goes to the next session after the current one, in session order, whose
+- **Next Waiting Session** (palette, no key) goes to the next session after the current one, in session order, whose
   program status is blocked or done. It wraps around, and does nothing when no other session waits.
 
 ## Panes
@@ -52,5 +52,7 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 ## Projects
 
-- **Open Session: <folder>** (palette) for each folder in `~/code` and `~/code/gcp-tf-managed` goes to its session,
-  or makes one there.
+- **⌘J** (palette: Folders…) lists every folder in `~/code` and `~/code/gcp-tf-managed`, read with `find` when it
+  opens. A folder shows the label of its session. Picking one goes to that session, or makes a new session there.
+  A session matches a folder when a terminal in it is in that folder; a terminal in the folder itself wins over the
+  label equal to the folder name, which wins over a terminal in a subfolder.

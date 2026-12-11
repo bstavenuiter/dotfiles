@@ -34,5 +34,3 @@ rex.action{
     end
   end,
 }
-
-rex.bind("cmd+j", "next_waiting_session")
