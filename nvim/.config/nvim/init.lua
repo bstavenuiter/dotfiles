@@ -88,11 +88,10 @@ vim.keymap.set("x", "<C-j>", ":m '>+1<cr>gv=gv", { desc = "Move selected text do
 vim.keymap.set("x", "<C-k>", ":m '<-2<cr>gv=gv", { desc = "Move selected text up"})
 
 -- quick keys to move to another window the vim way
--- h and l continue into the herdr pane next door once vim runs out of windows
-vim.keymap.set({"n","t"}, "<C-h>", function() require("herdr").move("h") end, { desc = "Move focus to the left window" })
-vim.keymap.set({"n","t"}, "<C-l>", function() require("herdr").move("l") end, { desc = "Move focus to the right window" })
-vim.keymap.set({"n","t"}, "<C-j>", "<C-w><C-j>", { desc = "Move focus to the lower window" })
-vim.keymap.set({"n","t"}, "<C-k>", "<C-w><C-k>", { desc = "Move focus to the upper window" })
+vim.keymap.set({"n","t"}, "<C-h>", function() require("rex-navigator").navigate("left") end, { desc = "Move focus to the left window" })
+vim.keymap.set({"n","t"}, "<C-l>", function() require("rex-navigator").navigate("right") end, { desc = "Move focus to the right window" })
+vim.keymap.set({"n","t"}, "<C-j>", function() require("rex-navigator").navigate("down") end, { desc = "Move focus to the lower window" })
+vim.keymap.set({"n","t"}, "<C-k>", function() require("rex-navigator").navigate("up") end, { desc = "Move focus to the upper window" })
 
 -- Resize window using <Ctrl> + <Alt> key + h/l
 vim.keymap.set({"n", "t"}, "<C-A-h>", "<cmd>vertical resize -5<cr>", { desc = "Decrease window width" })
