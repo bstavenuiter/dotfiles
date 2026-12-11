@@ -38,13 +38,6 @@ local function ticket_key(session_id, folder)
   return folder:match("([^/]+)$"):match(KEY)
 end
 
-local function rightmost_block(node)
-  while node.split do
-    node = node.split.direction == "horizontal" and node.split.after or node.split.before
-  end
-  return node.block_id
-end
-
 rex.action{
   name     = "sidebar",
   title    = "Toggle Sidebar",
@@ -72,7 +65,6 @@ rex.action{
     local key = ticket_key(ctx.session_id, folder) or ""
     local command = "exec rex do " .. shell_quote(view_script)
       .. " folder=" .. shell_quote(folder) .. " key=" .. shell_quote(key)
-      .. " beside=" .. rightmost_block(tiled.layout) .. " ratio=" .. RATIO
     check(rex.session.new_split{
       anchor_id = tiled.layout.block_id or tiled.layout.split.split_id,
       direction = "horizontal",

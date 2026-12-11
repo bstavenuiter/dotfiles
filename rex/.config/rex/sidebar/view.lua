@@ -3,6 +3,7 @@ package.path = root .. "/?.lua;" .. package.path
 local notes = require("sidebar.notes")
 local sections = require("sidebar.sections")
 local for_you = require("sidebar.for_you")
+local links = require("sidebar.links")
 
 local REFRESH_SECONDS = 10
 local FETCH_SECONDS = 60
@@ -168,6 +169,7 @@ local function handle(name)
     return open_in_browser()
   elseif name == "refresh" then
     for_you.fetch(key)
+    links.fetch(folder, key)
     return refresh()
   elseif name == "quit" then
     return quit()
@@ -213,23 +215,22 @@ assert(rex.exec.start(
 measure()
 
 rex.after(0.1, function()
-  rex.session.resize_pane{
-    before_block_id = rex.args.beside,
-    after_block_id  = rex.block_id,
-    direction       = "horizontal",
-    ratio           = rex.args.ratio,
-  }
   io.write(ESC .. "[?1049h" .. ESC .. "[?25l" .. ESC .. "[2J")
   refresh()
   for_you.fetch(key)
+  links.fetch(folder, key)
 end)
 
 rex.every(REFRESH_SECONDS, refresh)
 
-rex.every(FETCH_SECONDS, function() for_you.fetch(key) end)
+rex.every(FETCH_SECONDS, function()
+  for_you.fetch(key)
+  links.fetch(folder, key)
+end)
 
 rex.every(1, function()
-  if for_you.collect() then refresh() end
+  local fetched = for_you.collect()
+  if links.collect() or fetched then refresh() end
   if measure() then
     io.write(ESC .. "[2J")
     render()

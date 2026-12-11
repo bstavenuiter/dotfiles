@@ -62,12 +62,19 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   markdown files in the focused terminal's folder (its git root, if it has one), newest first, under **Agent notes**
   and **Runbooks** (files with "runbook" in the name). A folder named for another ticket than the session's (from
   the session label or the folder name) is left out, and so are `.git`, `node_modules` and `vendor`. j/k move, r
-  refreshes (it also refreshes every 10 seconds), q closes. ⌘B, because ⌘D is Rex's Split Pane Right.
+  refreshes (it also refreshes every 10 seconds), q closes. ⌘B, because ⌘D is Rex's Split Pane Right. The split
+  opens at its width and is not resized after, because auto balance is off.
 - The sidebar's **For you** section, above Agent notes, lists the merge requests and Jira tickets of the tab's ticket
   key: your merge requests whose title names the key, in any repo (closed ones left out), and the tickets you made that
   name the key or are linked to it. Open merge requests and unresolved tickets come first, newest first within each;
   each row shows its state and age. `glab` and `jira` run in the background when the sidebar opens, once a minute and
   on r, and the result is cached in `~/.local/state/rex-cockpit/for-you-<KEY>.json`. Enter opens a row in the browser.
+- The sidebar's **Links** section, between For you and Agent notes, lists every URL the session's Claude printed,
+  newest first. It reads the transcript of the Claude conversation of the tab's ticket key (from `claude-sessions.json`),
+  else the newest transcript for the folder. A link to a merge request or ticket under For you is left out, and so is
+  a create-merge-request link for a branch that has a merge request now. `jq` reads the transcript in the background
+  at the same times as For you; the result is cached in `~/.local/state/rex-cockpit/links-<KEY>.json`. Enter opens a
+  link in the browser.
 
 ## GitLab
 

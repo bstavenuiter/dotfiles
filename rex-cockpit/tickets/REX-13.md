@@ -1,6 +1,6 @@
 # REX-13: Sidebar: links from Claude
 
-Status: open
+Status: done
 
 ## Desired output
 

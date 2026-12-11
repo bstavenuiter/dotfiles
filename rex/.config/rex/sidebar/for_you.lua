@@ -50,6 +50,7 @@ local function mr_rows(out, key)
         title  = (mr.references.full:match("([^/]+)$") or mr.references.full) .. " " .. mr.title,
         state  = open and (mr.draft and "draft" or "open") or mr.state,
         active = open,
+        branch = mr.source_branch,
         mtime  = epoch(mr.created_at, true),
         path   = mr.web_url,
         url    = mr.web_url,
