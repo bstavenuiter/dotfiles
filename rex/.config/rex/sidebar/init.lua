@@ -4,6 +4,7 @@ local NOTE_LABEL = "sidebar-note"
 local RATIO = 0.7
 local KEY = "^(%u[%u%d]*%-%d+)"
 local view_script = debug.getinfo(1, "S").source:match("^@?(.*)/init%.lua$") .. "/view.lua"
+local previous_focus = {}
 
 local function check(result, err)
   if err ~= nil then error(err, 0) end
@@ -58,6 +59,13 @@ rex.action{
       end
     end
     if #open > 0 then
+      local back = previous_focus[window.window_id]
+      previous_focus[window.window_id] = nil
+      for _, block_id in ipairs(open) do
+        if block_id == window.focused_block_id and back then
+          rex.session.focus_block{ block_id = back }
+        end
+      end
       for _, block_id in ipairs(open) do
         check(rex.call("block.close", { session_id = ctx.session_id, block_id = block_id }))
       end
@@ -67,13 +75,17 @@ rex.action{
     local dir = terminal_dir(window.focused_block_id) or os.getenv("HOME")
     local folder = work_folder(dir)
     local key = ticket_key(ctx.session_id, folder) or ""
-    local command = "exec rex do " .. shell_quote(view_script)
+    local back = window.focused_block_id
+    previous_focus[window.window_id] = back
+    local command = "rex do " .. shell_quote(view_script)
       .. " folder=" .. shell_quote(folder) .. " key=" .. shell_quote(key)
+      .. "; rex focus -s " .. shell_quote(ctx.session_id) .. " " .. shell_quote(back) .. " 2>/dev/null"
     check(rex.session.new_split{
       anchor_id = tiled.layout.block_id or tiled.layout.split.split_id,
       direction = "horizontal",
       side      = "after",
       ratio     = RATIO,
+      focus     = true,
       layout    = rex.layout.block{
         flavor  = TERMINAL .. ".shell",
         label   = LABEL,

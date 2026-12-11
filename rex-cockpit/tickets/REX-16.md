@@ -1,6 +1,6 @@
 # REX-16: Sidebar takes the focus when it opens
 
-Status: open
+Status: done
 
 ## Desired output
 
