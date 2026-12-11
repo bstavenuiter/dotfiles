@@ -1,6 +1,6 @@
 # REX-10: Sidebar: MRs and tickets
 
-Status: open
+Status: done
 
 ## Desired output
 

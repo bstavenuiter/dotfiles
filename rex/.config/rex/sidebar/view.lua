@@ -2,8 +2,10 @@ local root = debug.getinfo(1, "S").source:match("^@?(.*)/sidebar/view%.lua$")
 package.path = root .. "/?.lua;" .. package.path
 local notes = require("sidebar.notes")
 local sections = require("sidebar.sections")
+local for_you = require("sidebar.for_you")
 
 local REFRESH_SECONDS = 10
+local FETCH_SECONDS = 60
 local folder = rex.args.folder
 local key = rex.args.key ~= "" and rex.args.key or nil
 
@@ -58,8 +60,10 @@ local function segments_of(line)
     return { { line.section.title, BOLD .. line.section.color }, { "  " .. line.count, DIM } }
   end
   local when = age(line.row.mtime)
+  local state = line.row.state and (line.row.state .. " ") or ""
   return {
-    { "  " .. fit(line.row.title, math.max(1, columns - 4 - #when)) .. " ", "" },
+    { "  " .. fit(line.row.title, math.max(1, columns - 4 - #chars(state) - #when)) .. " ", "" },
+    { state, line.section.color },
     { when, DIM },
   }
 end
@@ -111,7 +115,7 @@ local function render()
     end
     out[#out + 1] = ESC .. "[K\r\n"
   end
-  out[#out + 1] = paint({ { " j/k move · r refresh · q close", DIM } }, columns) .. ESC .. "[K"
+  out[#out + 1] = paint({ { " j/k move · enter open · r refresh · q close", DIM } }, columns) .. ESC .. "[K"
   io.write(table.concat(out))
   io.flush()
 end
@@ -135,8 +139,15 @@ local function quit()
   rex.stop(0)
 end
 
+local function open_in_browser()
+  local line = lines[cursor]
+  if line and line.kind == "row" and line.row.url then
+    rex.exec({ "open", line.row.url }, { timeout = 5 })
+  end
+end
+
 local KEYS = {
-  ["\27[A"] = "up", ["\27[B"] = "down", ["\27[5~"] = "page_up", ["\27[6~"] = "page_down",
+  ["\r"] = "open", ["\n"] = "open", ["\27[A"] = "up", ["\27[B"] = "down", ["\27[5~"] = "page_up", ["\27[6~"] = "page_down",
   k = "up", j = "down", g = "first", G = "last", r = "refresh", q = "quit",
 }
 
@@ -153,7 +164,10 @@ local function handle(name)
     cursor = 1
   elseif name == "last" then
     cursor = #lines
+  elseif name == "open" then
+    return open_in_browser()
   elseif name == "refresh" then
+    for_you.fetch(key)
     return refresh()
   elseif name == "quit" then
     return quit()
@@ -207,11 +221,15 @@ rex.after(0.1, function()
   }
   io.write(ESC .. "[?1049h" .. ESC .. "[?25l" .. ESC .. "[2J")
   refresh()
+  for_you.fetch(key)
 end)
 
 rex.every(REFRESH_SECONDS, refresh)
 
+rex.every(FETCH_SECONDS, function() for_you.fetch(key) end)
+
 rex.every(1, function()
+  if for_you.collect() then refresh() end
   if measure() then
     io.write(ESC .. "[2J")
     render()
