@@ -85,6 +85,19 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   note replaces it in the same pane, and the page reloads when the file changes. In the note, a link to a markdown file
   opens in the same pane and other links open in the browser. q and ⌘B close the note pane with the sidebar.
 
+## Action list
+
+- When a Claude in Rex finishes a turn, its Stop hook (`rex-claude-actions`, registered in `~/.claude/settings.json`
+  for Stop, UserPromptSubmit, Notification and PostToolUse) starts Haiku in the background. Haiku reads Claude's last
+  message and writes the questions, decisions, reviews and steps only you can take to
+  `~/.local/state/rex-cockpit/actions/<rex session id>.md`. A permission prompt is a step until Claude works again.
+  A new prompt to Claude empties the list.
+- A session with open steps has ` · N steps` at the end of its label, after the ticket key and name. The watcher
+  updates it every 2 seconds and keeps it when the session is renamed.
+- **⌘⇧A** (palette: Action List…) shows the focused session's steps; choose the ones you did to tick them off. Then
+  it asks an answer for each open question (empty skips) and sends all answers to that session's Claude as one
+  message. It asks and sends only while Claude is at its prompt.
+
 ## GitLab
 
 - **Open Merge Request for Current Branch** (palette) opens the branch's merge request, or GitLab's page to make one.

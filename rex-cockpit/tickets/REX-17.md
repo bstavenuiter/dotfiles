@@ -1,6 +1,6 @@
 # REX-17: Action list: what Claude needs from me
 
-Status: open
+Status: done
 
 ## Desired output
 

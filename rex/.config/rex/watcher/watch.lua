@@ -1,6 +1,25 @@
 local KEY = "^(%u[%u%d]*%-%d+)"
+local STEPS = " · %d+ steps?$"
+local ACTIONS = os.getenv("HOME") .. "/.local/state/rex-cockpit/actions/"
 
 local ticket_keys = {}
+
+local function open_steps(session_id)
+  local file = io.open(ACTIONS .. session_id .. ".md")
+  if file == nil then return 0 end
+  local count = 0
+  for line in file:lines() do
+    if line:match("^%- %[ %] ") then count = count + 1 end
+  end
+  file:close()
+  return count
+end
+
+local function with_steps(label, session_id)
+  local count = open_steps(session_id)
+  if count == 0 then return label end
+  return label .. " · " .. count .. (count == 1 and " step" or " steps")
+end
 
 local function label_key(label)
   return (label or ""):match(KEY)
@@ -50,11 +69,23 @@ end)
 
 rex.on("session_label_changed", function(ctx, ev)
   local label = ev.label or ""
-  local key = label_key(label) or ticket_keys[ctx.session_id] or folder_key(ctx.session_id)
+  local base = label:gsub(STEPS, "")
+  local key = label_key(base) or ticket_keys[ctx.session_id] or folder_key(ctx.session_id)
   ticket_keys[ctx.session_id] = key
-  if key == nil or label == "" then return end
-  local wanted = keyed_label(key, label)
+  if base == "" then return end
+  local wanted = with_steps(key and keyed_label(key, base) or base, ctx.session_id)
   if wanted ~= label then
     rex.session.set_label{ session_id = ctx.session_id, label = wanted }
+  end
+end)
+
+rex.every(2, function()
+  for _, session in ipairs(rex.call("session.list", {}).sessions or {}) do
+    local label = session.label or ""
+    local base = label:gsub(STEPS, "")
+    local wanted = with_steps(base, session.session_id)
+    if base ~= "" and wanted ~= label then
+      rex.session.set_label{ session_id = session.session_id, label = wanted }
+    end
   end
 end)

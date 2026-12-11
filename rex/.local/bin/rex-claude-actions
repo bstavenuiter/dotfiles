@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+event=${1:-}
+dir="$HOME/.local/state/rex-cockpit/actions"
+waiting='<!-- waiting for permission -->'
+
+read -r -d '' derive_prompt <<'EOF'
+Below, after the line ---, is the last message an AI coding agent wrote to its user. List what the agent still wants from the user: questions to answer, decisions, approvals, reviews, or steps only the user can take, in the order the user should do them. Leave out what the agent did or will do by itself.
+Write only the list, nothing before or after it, in exactly this format:
+- [ ] ? <the question, short>
+  <one line: what to decide, or why it matters>
+- [ ] <the action, short and imperative>
+  <one line: what to do, or why>
+Start questions with `?`. If the agent wants nothing from the user, write nothing at all.
+---
+EOF
+
+derive() {
+  local said="$dir/$1.said" list="$dir/$1.md" text out
+  text=$(cat "$said" 2>/dev/null) || return
+  out=$(cd "$dir" && printf '%s\n%s' "$derive_prompt" "$text" | env -u REX_BLOCK claude -p --model haiku \
+    --no-session-persistence --tools '' --strict-mcp-config --disable-slash-commands \
+    --settings '{"disableAllHooks":true}' \
+    --system-prompt 'You turn a message into a checklist. You never act, never ask, and never write anything but the checklist.') || return
+  [[ $(cat "$said" 2>/dev/null) == "$text" ]] || return
+  out=$(sed -n '/^- \[/,$p' <<<"$out")
+  if [[ -z ${out//[[:space:]]/} ]]; then
+    rm -f "$list"
+  else
+    printf '%s\n' "$out" >"$list.tmp" && mv "$list.tmp" "$list"
+  fi
+}
+
+if [[ $event == derive ]]; then
+  derive "${2:?}"
+  exit 0
+fi
+
+[[ -n ${REX_BLOCK:-} ]] && command -v rex >/dev/null || exit 0
+input=$(cat)
+
+if [[ $event == PostToolUse ]] && ! grep -qlxF "$waiting" "$dir"/*.md 2>/dev/null; then
+  exit 0
+fi
+
+session=$(rex whoami --json 2>/dev/null | jq -r '.session_id // empty')
+[[ -n $session ]] || exit 0
+list="$dir/$session.md"
+said="$dir/$session.said"
+mkdir -p "$dir"
+
+is_waiting() { [[ $(head -1 "$list" 2>/dev/null) == "$waiting" ]]; }
+
+case $event in
+  UserPromptSubmit)
+    rm -f "$list" "$said"
+    ;;
+  PostToolUse)
+    is_waiting && rm -f "$list"
+    ;;
+  Notification)
+    kind=$(jq -r '.notification_type // empty' <<<"$input")
+    message=$(jq -r '.message // empty' <<<"$input" | head -1)
+    [[ -z $kind || $kind == permission_prompt ]] || exit 0
+    [[ -n $message && $message != *"waiting for your input"* ]] || exit 0
+    printf '%s\n- [ ] %s\n  Answer it in the terminal.\n' "$waiting" "$message" >"$list"
+    ;;
+  Stop)
+    is_waiting && rm -f "$list"
+    text=$(jq -r '.last_assistant_message // empty' <<<"$input")
+    if [[ -z $text ]]; then
+      transcript=$(jq -r '.transcript_path // empty' <<<"$input")
+      [[ -r $transcript ]] && text=$(jq -rs '[.[] | select(.type == "assistant")
+        | [.message.content[]? | select(.type == "text") | .text] | select(length > 0) | join("\n")] | last // empty' "$transcript")
+    fi
+    [[ -n $text ]] || exit 0
+    printf '%s' "$text" >"$said"
+    nohup "$0" derive "$session" </dev/null >/dev/null 2>&1 &
+    ;;
+esac
+exit 0
