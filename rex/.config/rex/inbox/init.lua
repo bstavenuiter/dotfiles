@@ -1,3 +1,5 @@
+local inbox_tickets = require("inbox.tickets")
+
 local view = debug.getinfo(1, "S").source:match("^@?(.*)/init%.lua$") .. "/view.lua"
 
 local previous_session
@@ -46,12 +48,27 @@ rex.bind("cmd+i", "inbox")
 
 local selected_path = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/rex-inbox/selected.json"
 
-rex.bind("enter", function(ctx)
+local function selected_in(block_id)
   local file = io.open(selected_path)
-  if file == nil then return false end
+  if file == nil then return nil end
   local ok, selected = pcall(rex.json.decode, file:read("*a"))
   file:close()
-  if not ok or type(selected) ~= "table" or selected.block_id ~= ctx.block_id or (selected.key or "") == "" then
+  if not ok or type(selected) ~= "table" or selected.block_id ~= block_id then return nil end
+  return selected
+end
+
+rex.bind("c", function(ctx)
+  local selected = selected_in(ctx.block_id)
+  if selected == nil or (selected.session_key or "") == "" then
+    return false
+  end
+  rex.client.queue("session.select", { session_id = inbox_tickets.open(selected.session_key) })
+  return true
+end)
+
+rex.bind("enter", function(ctx)
+  local selected = selected_in(ctx.block_id)
+  if selected == nil or (selected.key or "") == "" then
     return false
   end
   local result, err = rex.invoke("ticket_start", { key = selected.key })

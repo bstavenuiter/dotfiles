@@ -10,7 +10,8 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   to it. Enter on a merge request row opens it in the browser, and `o` opens any row in the browser. An Enter key
   binding does this, because a `rex do` script cannot switch sessions without Remote Control; the view writes the
   selected ticket key to `~/.local/state/rex-inbox/selected.json`. The binding itself queues the switch to the session
-  that Start Ticket returns.
+  that Start Ticket returns. `c` on a ticket row, or on a merge request row whose title names a ticket, goes to a plain
+  shell session for that key or makes one, through a `c` key binding that reads the same file.
 
 ## Tickets
 

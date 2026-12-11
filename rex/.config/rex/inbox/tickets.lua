@@ -151,14 +151,14 @@ end
 
 function M.open(key)
   local dir, note = M.directory(key)
-  if find_session(key, not note and dir or nil) then
-    return "a session for " .. key .. " already exists"
+  local existing = find_session(key, not note and dir or nil)
+  if existing then
+    return existing
   end
-  rex.call("session.create", {
+  return rex.call("session.create", {
     label = key,
     initial_windows = { { layout = { block = { flavor = SHELL, options = { cwd = dir } } } } },
-  })
-  return note and ("created session " .. key .. ": " .. note) or ("created session " .. key)
+  }).session_id
 end
 
 return M

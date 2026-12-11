@@ -1,7 +1,6 @@
 local root = debug.getinfo(1, "S").source:match("^@?(.*)/inbox/view%.lua$")
 package.path = root .. "/?.lua;" .. package.path
 local sources = require("inbox.sources")
-local tickets = require("inbox.tickets")
 
 local REFRESH_SECONDS = 300
 local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/rex-inbox"
@@ -177,16 +176,24 @@ end
 
 local written_selection
 
+local function session_key(line)
+  if line == nil or line.kind ~= "row" then
+    return nil
+  end
+  return line.row.kind == "ticket" and line.row.reference or sources.key_in(line.row.title)
+end
+
 local function write_selection()
   local line = lines[cursor]
   local key = line and line.kind == "row" and line.row.kind == "ticket" and line.row.reference or ""
-  if key == written_selection then
+  local selection = rex.json.encode({ block_id = rex.block_id, key = key, session_key = session_key(line) or "" })
+  if selection == written_selection then
     return
   end
-  written_selection = key
+  written_selection = selection
   local file = io.open(selected_path, "w")
   if file then
-    file:write(rex.json.encode({ block_id = rex.block_id, key = key }))
+    file:write(selection)
     file:close()
   end
 end
@@ -273,16 +280,9 @@ end
 
 local function open_session()
   local line = lines[cursor]
-  if line == nil or line.kind ~= "row" then
-    return
+  if line ~= nil and line.kind == "row" and session_key(line) == nil then
+    flash("this merge request names no ticket")
   end
-  local key = line.row.kind == "ticket" and line.row.reference or sources.key_in(line.row.title)
-  if key == nil then
-    return flash("this merge request names no ticket")
-  end
-  notice = "opening a session for " .. key .. "…"
-  render()
-  flash(tickets.open(key))
 end
 
 local function open_in_browser()
