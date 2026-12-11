@@ -1,6 +1,6 @@
 # REX-3: Start a ticket
 
-Status: open
+Status: done
 
 ## Desired output
 
