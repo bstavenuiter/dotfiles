@@ -14,6 +14,8 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   `rex/REX-<n>` and opens a session `REX-<n> <title>` with Claude working on the ticket.
 - **Rex Tickets…** (palette) lists the tickets, open ones first, then newest first. Picking one goes to its
   session, or opens one in its worktree (made again if it was removed) and resumes Claude with `claude --continue`.
+- Agents and scripts make and open tickets without prompts: `rex do rex_ticket_new title=… output=… [description=…]`
+  and `rex do rex_tickets key=REX-<n>`; these leave the app on the session it shows.
 - **`rex-land`**, run in a ticket's worktree once its work is committed, rebases it onto the main checkout's branch,
   checks the config, fast-forwards the main checkout, runs `stow rex` and reloads Rex.
 

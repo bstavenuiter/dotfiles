@@ -1,5 +1,5 @@
 local SHELL = "com.superlogical.terminal.shell"
-local TERMINAL = "com.superlogical.terminal"
+local REX = os.getenv("HOME") .. "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
 
 local module_dir = debug.getinfo(1, "S").source:match("^@?(.*)/init%.lua$")
 
@@ -76,6 +76,22 @@ local function find_session(key)
   end
 end
 
+local function terminal_call(session_id, block_id, method, args)
+  local r, err = rex.exec({ REX, "block", "call", "-s", session_id, "-b", block_id, method, rex.json.encode(args) },
+    { timeout = 10 })
+  if r == nil or not r.ok then
+    error("rex block call " .. method .. " failed: " .. rex.json.encode({ r, err }), 0)
+  end
+  return rex.json.decode(r.stdout)
+end
+
+local function wait_for_line_editor(session_id, block_id)
+  for _ = 1, 100 do
+    if terminal_call(session_id, block_id, "input_mode", {}).canonical == false then return end
+    rex.exec({ "sleep", "0.1" }, { timeout = 5 })
+  end
+end
+
 local function start_session(key, title, dir, command, select)
   local created, err = rex.call("session.create", {
     label = key .. " " .. title,
@@ -86,7 +102,8 @@ local function start_session(key, title, dir, command, select)
   })
   if created == nil then error(err, 0) end
   local block_id = created.initial_windows[1].block_ids[1]
-  rex.block.call(TERMINAL, "write", { block_id = block_id, data = command .. "\r" })
+  wait_for_line_editor(created.session_id, block_id)
+  terminal_call(created.session_id, block_id, "write", { data = command .. "\r" })
   if select then
     rex.client.queue("session.select", { session_id = created.session_id })
   end
@@ -156,8 +173,10 @@ rex.action{
   title    = "Rex Tickets…",
   category = "Rex Cockpit",
   keywords = "ticket rex cockpit list open resume",
-  run      = function()
+  args     = { key = "string?" },
+  run      = function(_, args)
     local root = repo_root()
+    local interactive = args.key == nil
     local items = {}
     for _, ticket in ipairs(tickets(root)) do
       items[#items + 1] = {
@@ -168,7 +187,10 @@ rex.action{
         icon   = ticket.status == "done" and "star" or "tag",
       }
     end
-    local key, why = rex.ui.pick{ title = "Rex tickets", placeholder = "Filter tickets", items = items }
+    local key, why = args.key, nil
+    if interactive then
+      key, why = rex.ui.pick{ title = "Rex tickets", placeholder = "Filter tickets", items = items }
+    end
     if key == nil then
       if why ~= "cancelled" then error("Rex tickets: " .. why, 0) end
       return
@@ -176,7 +198,9 @@ rex.action{
 
     local existing = find_session(key)
     if existing then
-      rex.client.queue("session.select", { session_id = existing })
+      if interactive then
+        rex.client.queue("session.select", { session_id = existing })
+      end
       return { key = key, session_id = existing }
     end
 
@@ -186,6 +210,6 @@ rex.action{
     end
     local dir = ensure_worktree(root, key)
     local command = "claude --continue || claude " .. shell_quote(prompt_for(key))
-    return { key = key, session_id = start_session(key, title, dir, command, true) }
+    return { key = key, session_id = start_session(key, title, dir, command, interactive) }
   end,
 }
