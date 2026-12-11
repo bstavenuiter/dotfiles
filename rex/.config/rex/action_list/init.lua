@@ -68,8 +68,10 @@ rex.action{
       items[i] = { id = tostring(i), title = (step.question and "? " or "") .. step.text,
         subtitle = step.detail and step.detail:gsub("^%s+", ""):gsub("\n%s*", " · "), selected = step.done }
     end
+    local questions = false
+    for _, step in ipairs(steps) do questions = questions or (step.question and not step.done) end
     local ticked, why = rex.ui.pick{ title = "Tick off the steps you did", items = items, multiple = true,
-      confirm = "Tick off" }
+      confirm = questions and "Tick off, then answer questions" or "Tick off" }
     if ticked == nil then return cancelled(why) end
     local done = {}
     for _, id in ipairs(ticked) do done[tonumber(id)] = true end
@@ -86,20 +88,39 @@ rex.action{
     end
 
     local answers = {}
-    for _, step in ipairs(open) do
+    while true do
+      local count = 0
+      local choices = {}
+      for i, step in ipairs(open) do
+        if answers[i] then count = count + 1 end
+        choices[#choices + 1] = { id = tostring(i), title = step.text, detail = answers[i] and "answered" or nil,
+          subtitle = answers[i] and ("Answer: " .. answers[i]) or "Choose to answer" }
+      end
+      if count > 0 then
+        table.insert(choices, 1, { id = "send", title = "Send " .. count .. (count == 1 and " answer" or " answers")
+          .. " to Claude", detail = "send" })
+      end
+      local choice
+      choice, why = rex.ui.pick{ title = "Answer Claude's questions", items = choices }
+      if choice == nil then return cancelled(why) end
+      if choice == "send" then break end
+      local step = open[tonumber(choice)]
       local answer
-      answer, why = rex.ui.input{ title = step.text, placeholder = "Answer for Claude; leave empty to skip" }
-      if answer == nil then return cancelled(why) end
-      if answer:match("%S") then answers[#answers + 1] = "Q: " .. step.text .. "\nA: " .. answer end
+      answer, why = rex.ui.input{ title = step.text, value = answers[tonumber(choice)],
+        placeholder = step.detail and step.detail:gsub("^%s+", "") or "Your answer", confirm = "Save answer" }
+      if answer ~= nil then answers[tonumber(choice)] = answer:match("%S") and answer or nil end
     end
-    if #answers == 0 then return { ticked = #ticked, answered = 0 } end
+    local message = {}
+    for i, step in ipairs(open) do
+      if answers[i] then message[#message + 1] = "Q: " .. step.text .. "\nA: " .. answers[i] end
+    end
 
     local block_id = claude_at_prompt(ctx.session_id)
     if block_id == nil then error("Action list: Claude is not at its prompt; the answers were not sent", 0) end
     local _, err = rex.block.call(TERMINAL, "input", { session_id = ctx.session_id, block_id = block_id,
-      parts = { { paste = table.concat(answers, "\n\n") }, { key = "enter" } } })
+      parts = { { paste = table.concat(message, "\n\n") }, { key = "enter" } } })
     if err then error("Action list: " .. tostring(err), 0) end
-    return { ticked = #ticked, answered = #answers }
+    return { ticked = #ticked, answered = #message }
   end,
 }
 

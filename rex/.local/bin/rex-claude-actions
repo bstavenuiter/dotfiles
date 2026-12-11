@@ -8,10 +8,10 @@ waiting='<!-- waiting for permission -->'
 read -r -d '' derive_prompt <<'EOF'
 Below, after the line ---, is the last message an AI coding agent wrote to its user. List what the agent still wants from the user: questions to answer, decisions, approvals, reviews, or steps only the user can take, in the order the user should do them. Leave out what the agent did or will do by itself.
 Write only the list, nothing before or after it, in exactly this format:
-- [ ] ? <the question, short>
-  <one line: what to decide, or why it matters>
-- [ ] <the action, short and imperative>
-  <one line: what to do, or why>
+- [ ] ? <the question, at most 60 characters>
+  <at most 100 characters: what to decide, or why it matters>
+- [ ] <the action, imperative, at most 60 characters>
+  <at most 100 characters: what to do, or why>
 Start questions with `?`. If the agent wants nothing from the user, write nothing at all.
 ---
 EOF
