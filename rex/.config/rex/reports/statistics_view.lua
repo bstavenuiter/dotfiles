@@ -1,25 +1,13 @@
 local root = debug.getinfo(1, "S").source:match("^@?(.*)/reports/statistics_view%.lua$")
 package.path = root .. "/?.lua;" .. package.path
-local log = require("reports.log")
+local counts = require("reports.counts")
 
 local DAYS = 30
-local ENV = { PATH = "/opt/homebrew/bin:/usr/local/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") }
-local TICKETS = "rex-cockpit/tickets/REX-*.md"
 
 local ESC = "\27"
 local RESET, BOLD, DIM, RED = ESC .. "[0m", ESC .. "[1m", ESC .. "[2m", ESC .. "[31m"
 local LEVELS = { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" }
-
-local STATS = {
-  { id = "mrs_opened",      name = "MRs opened",      color = ESC .. "[32m" },
-  { id = "mrs_merged",      name = "MRs merged",      color = ESC .. "[35m" },
-  { id = "sessions_opened", name = "Sessions opened", color = ESC .. "[34m" },
-  { id = "sessions_done",   name = "Sessions done",   color = ESC .. "[38;5;208m" },
-  { id = "jira_created",    name = "Jira created",    color = ESC .. "[33m" },
-  { id = "jira_done",       name = "Jira done",       color = ESC .. "[36m" },
-  { id = "rex_created",     name = "REX created",     color = ESC .. "[38;5;211m" },
-  { id = "rex_done",        name = "REX done",        color = ESC .. "[38;5;141m" },
-}
+local STATS = counts.STATS
 
 local results = {}
 local bounds = {}
@@ -28,208 +16,7 @@ local columns, rows = 80, 24
 
 local function compute_bounds()
   local today = os.date("*t")
-  bounds = {}
-  for i = 0, DAYS do
-    bounds[i + 1] = os.time({ year = today.year, month = today.month, day = today.day - DAYS + 1 + i, hour = 0 })
-  end
-end
-
-local function per_day(moments)
-  local days = {}
-  for i = 1, DAYS do days[i] = 0 end
-  for _, at in ipairs(moments) do
-    for i = 1, DAYS do
-      if at >= bounds[i] and at < bounds[i + 1] then
-        days[i] = days[i] + 1
-        break
-      end
-    end
-  end
-  return days
-end
-
-local function day_of(at)
-  for i = 1, DAYS do
-    if at >= bounds[i] and at < bounds[i + 1] then return i end
-  end
-end
-
-local UTC_OFFSET = os.time() - os.time(os.date("!*t"))
-
-local function epoch(text, utc)
-  local y, mo, d, h, mi, s = text:match("^(%d+)-(%d+)-(%d+)[T ](%d+):(%d+):(%d+)")
-  if y == nil then return nil end
-  local local_time = os.time({ year = y, month = mo, day = d, hour = h, min = mi, sec = s })
-  return utc and local_time + UTC_OFFSET or local_time
-end
-
-local function main_checkout()
-  local r = rex.exec({ "git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir" }, { timeout = 5 })
-  if r and r.ok then return (r.stdout:gsub("%s+$", ""):gsub("/[^/]+$", "")) end
-end
-
-local function git_log(args)
-  local repo = main_checkout()
-  if repo == nil then return nil, "git: no main checkout" end
-  local argv = { "git", "-C", repo, "log", "--since=@" .. bounds[1] }
-  for _, arg in ipairs(args) do argv[#argv + 1] = arg end
-  local r, err = rex.exec(argv, { timeout = 10 })
-  if r == nil then return nil, "git: " .. tostring(err) end
-  if not r.ok then return nil, "git log: " .. (r.stderr:match("[^\n]+") or "failed") end
-  return r.stdout
-end
-
-local function rex_created()
-  local out, err = git_log({ "--format=%x00%ct", "--name-only", "--diff-filter=A", "--", TICKETS })
-  if out == nil then return nil, err end
-  local moments = {}
-  for commit in out:gmatch("%z([^%z]*)") do
-    local at = tonumber(commit:match("^(%d+)"))
-    for _ in commit:gmatch("\n(rex%-cockpit/tickets/REX%-%d+%.md)") do
-      moments[#moments + 1] = at
-    end
-  end
-  return per_day(moments)
-end
-
-local function rex_done()
-  local out, err = git_log({ "--format=%x00%ct", "-p", "--unified=0", "-G^Status: done", "--", TICKETS })
-  if out == nil then return nil, err end
-  local done = {}
-  for commit in out:gmatch("%z([^%z]*)") do
-    local at, file = tonumber(commit:match("^(%d+)")), nil
-    for line in commit:gmatch("[^\n]+") do
-      file = line:match("^%+%+%+ b/(.+)$") or file
-      if file and line:match("^%+Status:%s*done%s*$") then done[file] = at end
-    end
-  end
-  local moments = {}
-  for _, at in pairs(done) do moments[#moments + 1] = at end
-  return per_day(moments)
-end
-
-local function sessions()
-  local from, to = bounds[1], bounds[DAYS + 1]
-  local opened = {}
-  for _, row in ipairs(log.opened(from, to)) do opened[#opened + 1] = row.time end
-  local done, seen = {}, {}
-  for _, row in ipairs(log.finished(from, to)) do
-    local id = row.claude_session ~= "" and row.claude_session or row.rex_session
-    local key = tostring(day_of(row.time)) .. " " .. id
-    if not seen[key] then
-      seen[key] = true
-      done[#done + 1] = row.time
-    end
-  end
-  return per_day(opened), per_day(done)
-end
-
-local function set(id, days, err)
-  results[id] = days and { days = days } or { error = err }
-end
-
-local function count_local()
-  local opened, done = sessions()
-  set("sessions_opened", opened)
-  set("sessions_done", done)
-  set("rex_created", rex_created())
-  set("rex_done", rex_done())
-end
-
-local function start(argv)
-  local handle, err = rex.exec.start(argv, { env = ENV, timeout = 60, detach = true })
-  return { handle = handle, err = err }
-end
-
-local function jira(jql, column)
-  return start({
-    "jira", "issue", "list", "-q", jql, "--plain", "--no-headers",
-    "--delimiter", "|", "--columns", "key," .. column, "--paginate", "0:100",
-  })
-end
-
-local function problem(name, done)
-  if done.timed_out then return name .. ": no answer within 60 seconds" end
-  local text = (done.stderr ~= "" and done.stderr or done.stdout):gsub("\27%[[%d;]*m", "")
-  local line = text:match("[^\n]*%S[^\n]*") or ("exit " .. done.code)
-  return name .. ": " .. line:gsub("^%s*", ""):gsub("^✗%s*", "")
-end
-
-local function merge_requests(done)
-  local ok, mrs = pcall(rex.json.decode, (done.stdout:match("%[.*") or ""):gsub("%]%s*%[", ","))
-  if not ok or type(mrs) ~= "table" then return nil, "GitLab: unreadable answer" end
-  local opened, merged = {}, {}
-  for _, mr in ipairs(mrs) do
-    opened[#opened + 1] = epoch(mr.created_at or "", true)
-    if type(mr.merged_at) == "string" then merged[#merged + 1] = epoch(mr.merged_at, true) end
-  end
-  return per_day(opened), per_day(merged)
-end
-
-local function jira_days(done)
-  if not done.ok then
-    if (done.stdout .. done.stderr):find("No result found", 1, true) then return per_day({}) end
-    return nil, problem("Jira", done)
-  end
-  local moments = {}
-  for line in done.stdout:gmatch("[^\n]+") do
-    local key, at = line:match("^%s*([^|]-)%s*|%s*(.-)%s*$")
-    if key and key:match("^%u[%u%d]*%-%d+$") then moments[#moments + 1] = epoch(at, false) end
-  end
-  return per_day(moments)
-end
-
-local REMOTE = {
-  mrs = function(done)
-    local opened, merged
-    if done.ok then
-      opened, merged = merge_requests(done)
-    else
-      merged = problem("GitLab", done)
-    end
-    if opened == nil then
-      set("mrs_opened", nil, merged)
-      set("mrs_merged", nil, merged)
-      return
-    end
-    set("mrs_opened", opened)
-    set("mrs_merged", merged)
-  end,
-  jira_created = function(done) set("jira_created", jira_days(done)) end,
-  jira_done = function(done) set("jira_done", jira_days(done)) end,
-}
-
-local function count_remote()
-  for _, job in pairs(jobs) do
-    if job.handle and job.handle:running() then job.handle:kill() end
-  end
-  for _, id in ipairs({ "mrs_opened", "mrs_merged", "jira_created", "jira_done" }) do results[id] = nil end
-  local since = os.date("!%Y-%m-%dT%H:%M:%SZ", bounds[1])
-  jobs = {
-    mrs = start({
-      "glab", "api", "--paginate",
-      "merge_requests?scope=created_by_me&state=all&updated_after=" .. since .. "&per_page=100",
-    }),
-    jira_created = jira("reporter = currentUser() AND created >= -" .. DAYS .. "d", "created"),
-    jira_done = jira(
-      "assignee = currentUser() AND statusCategory = Done AND statusCategoryChangedDate >= -" .. DAYS .. "d",
-      "updated"
-    ),
-  }
-end
-
-local function collect()
-  local changed = false
-  for name, job in pairs(jobs) do
-    if job.handle == nil then
-      REMOTE[name]({ ok = false, code = -1, stdout = "", stderr = tostring(job.err) })
-      jobs[name], changed = nil, true
-    elseif not job.handle:running() then
-      REMOTE[name](job.handle:wait())
-      jobs[name], changed = nil, true
-    end
-  end
-  return changed
+  bounds = counts.bounds({ year = today.year, month = today.month, day = today.day - DAYS + 1 }, DAYS)
 end
 
 local function chars(text)
@@ -305,15 +92,15 @@ end
 
 local function refresh()
   compute_bounds()
-  count_local()
-  count_remote()
+  counts.stop(jobs)
+  results = {}
+  counts.count_local(bounds, results)
+  jobs = counts.count_remote(bounds, results)
   render()
 end
 
 local function quit()
-  for _, job in pairs(jobs) do
-    if job.handle and job.handle:running() then job.handle:kill() end
-  end
+  counts.stop(jobs)
   io.write(ESC .. "[?25h" .. ESC .. "[?1049l")
   io.flush()
   rex.exec({ "sh", "-c", "stty sane </dev/tty" }, { timeout = 5 })
@@ -352,5 +139,5 @@ end)
 
 rex.every(0.3, function()
   local resized = measure()
-  if collect() or resized then render() end
+  if counts.collect(bounds, results, jobs) or resized then render() end
 end)
