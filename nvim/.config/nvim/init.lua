@@ -89,7 +89,16 @@ vim.keymap.set("x", "<C-k>", ":m '<-2<cr>gv=gv", { desc = "Move selected text up
 
 -- quick keys to move to another window the vim way
 vim.keymap.set({"n","t"}, "<C-h>", function() require("rex-navigator").navigate("left") end, { desc = "Move focus to the left window" })
-vim.keymap.set({"n","t"}, "<C-l>", function() require("rex-navigator").navigate("right") end, { desc = "Move focus to the right window" })
+vim.keymap.set("t", "<C-l>", function() require("rex-navigator").navigate("right") end, { desc = "Move focus to the right window" })
+vim.keymap.set("n", "<C-l>", function()
+    local multicursor = vim.api.nvim_create_namespace("nvim.multicursor")
+    if #vim.api.nvim_buf_get_extmarks(0, multicursor, 0, -1, { limit = 1 }) > 0 then
+        vim.api.nvim_buf_clear_namespace(0, multicursor, 0, -1)
+        vim.cmd("nohlsearch | diffupdate | normal! \12")
+        return
+    end
+    require("rex-navigator").navigate("right")
+end, { desc = "Clear multicursors, or move focus to the right window" })
 vim.keymap.set({"n","t"}, "<C-j>", function() require("rex-navigator").navigate("down") end, { desc = "Move focus to the lower window" })
 vim.keymap.set({"n","t"}, "<C-k>", function() require("rex-navigator").navigate("up") end, { desc = "Move focus to the upper window" })
 
