@@ -3,6 +3,7 @@ require("integrations.projects")
 require("integrations.quick_terminal")
 require("integrations.lazygit")
 require("inbox")
+require("tickets")
 require("meta")
 
 -- Move between panes like vim window motions; neovim keeps the key while its title has a split that way (github.com/fdarian/rex-navigator).

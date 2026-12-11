@@ -7,6 +7,12 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 - **⌘I** (palette: Inbox) switches to the Inbox session and back. It lists merge requests to review, your Jira
   tickets by sprint and project, and your other merge requests. It is cached in `~/.local/state/rex-inbox/inbox.json`.
 
+## Tickets
+
+- **Start Ticket…** (palette; `rex do ticket_start key=<KEY>`) goes to the session whose label starts with the key. If
+  there is none, it finds the ticket's folder or worktree from `inbox/tickets.lua` and `~/.config/durable/projects/*.yaml`,
+  opens a session labelled with the key there and starts Claude with "Pick up KEY: read the ticket and restate its goal."
+
 ## Rex tickets
 
 - **⌃⌘T** (palette: New Rex Ticket…) asks what should change, the desired output and an optional description. It writes
