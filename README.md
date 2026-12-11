@@ -20,7 +20,6 @@ After `stow rex`, add the Claude Code hooks of the Rex cockpit to
 hooks to it too. `rex-claude-hooks --check` shows what is missing.
 
 ```sh
-stow rex
 rex-claude-hooks
 ```
 
