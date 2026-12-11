@@ -29,6 +29,11 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 - **`rex-land`**, run in a ticket's worktree once its work is committed, rebases it onto the main checkout's branch,
   checks the config, fast-forwards the main checkout, runs `stow rex` and reloads Rex.
 
+## Sessions
+
+- **⌘J** (palette: Next Waiting Session) goes to the next session after the current one, in session order, whose
+  program status is blocked or done. It wraps around, and does nothing when no other session waits.
+
 ## Panes
 
 - **⌘G** opens lazygit in a floating pane in the focused pane's folder.
