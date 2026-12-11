@@ -1,6 +1,6 @@
 # REX-14: Sidebar: read a note
 
-Status: open
+Status: done
 
 ## Desired output
 

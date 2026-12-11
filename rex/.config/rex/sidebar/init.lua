@@ -1,5 +1,6 @@
 local TERMINAL = "com.superlogical.terminal"
 local LABEL = "sidebar"
+local NOTE_LABEL = "sidebar-note"
 local RATIO = 0.7
 local KEY = "^(%u[%u%d]*%-%d+)"
 local view_script = debug.getinfo(1, "S").source:match("^@?(.*)/init%.lua$") .. "/view.lua"
@@ -49,15 +50,18 @@ rex.action{
     for _, candidate in ipairs(view.windows) do
       if candidate.window_id == view.active_window_id then window = candidate end
     end
-    local tiled
+    local tiled, open = nil, {}
     for _, layer in ipairs(window.layers or {}) do
       if layer.kind == "tiled" then tiled = layer end
       for _, block in ipairs(layer.blocks or {}) do
-        if block.label == LABEL then
-          check(rex.call("block.close", { session_id = ctx.session_id, block_id = block.block_id }))
-          return
-        end
+        if block.label == LABEL or block.label == NOTE_LABEL then open[#open + 1] = block.block_id end
       end
+    end
+    if #open > 0 then
+      for _, block_id in ipairs(open) do
+        check(rex.call("block.close", { session_id = ctx.session_id, block_id = block_id }))
+      end
+      return
     end
 
     local dir = terminal_dir(window.focused_block_id) or os.getenv("HOME")

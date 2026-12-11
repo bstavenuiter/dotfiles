@@ -4,6 +4,7 @@ local notes = require("sidebar.notes")
 local sections = require("sidebar.sections")
 local for_you = require("sidebar.for_you")
 local links = require("sidebar.links")
+local reader = require("sidebar.reader")
 
 local REFRESH_SECONDS = 10
 local FETCH_SECONDS = 60
@@ -137,13 +138,17 @@ local function quit()
   io.write(ESC .. "[?25h" .. ESC .. "[?1049l")
   io.flush()
   rex.exec({ "sh", "-c", "stty sane </dev/tty" }, { timeout = 5 })
+  reader.close()
   rex.stop(0)
 end
 
-local function open_in_browser()
+local function open_row()
   local line = lines[cursor]
-  if line and line.kind == "row" and line.row.url then
+  if line == nil or line.kind ~= "row" then return end
+  if line.row.url then
     rex.exec({ "open", line.row.url }, { timeout = 5 })
+  else
+    reader.open(line.row.path)
   end
 end
 
@@ -166,7 +171,7 @@ local function handle(name)
   elseif name == "last" then
     cursor = #lines
   elseif name == "open" then
-    return open_in_browser()
+    return open_row()
   elseif name == "refresh" then
     for_you.fetch(key)
     links.fetch(folder, key)
@@ -229,6 +234,7 @@ rex.every(FETCH_SECONDS, function()
 end)
 
 rex.every(1, function()
+  reader.tick()
   local fetched = for_you.collect()
   if links.collect() or fetched then refresh() end
   if measure() then

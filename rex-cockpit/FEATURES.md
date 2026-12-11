@@ -75,6 +75,10 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   a create-merge-request link for a branch that has a merge request now. `jq` reads the transcript in the background
   at the same times as For you; the result is cached in `~/.local/state/rex-cockpit/links-<KEY>.json`. Enter opens a
   link in the browser.
+- Enter on an **Agent notes** or **Runbooks** row converts the file with `pandoc` (GitHub flavor) into HTML with a
+  GitHub style in `~/.local/state/rex-cockpit/notes/`, and shows it in a terminal-browser pane under the list. Another
+  note replaces it in the same pane, and the page reloads when the file changes. In the note, a link to a markdown file
+  opens in the same pane and other links open in the browser. q and ⌘B close the note pane with the sidebar.
 
 ## GitLab
 
