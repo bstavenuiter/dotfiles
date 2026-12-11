@@ -1,6 +1,6 @@
 # REX-21: Create worktree
 
-Status: open
+Status: done
 
 ## Desired output
 
