@@ -12,7 +12,7 @@ directory is a package whose contents mirror the tree under `$HOME`, so
 brew install stow
 git clone git@github.com:b-stavenuiter/dotfiles.git ~/code/dotfiles
 cd ~/code/dotfiles
-stow aerospace brew ghostty herdr nvim scripts skhd tmux yabai zsh
+stow aerospace brew ghostty herdr nvim rex scripts skhd tmux yabai zsh
 ```
 
 `.stowrc` sets `--target=~`, so no `-t` is needed. Add `-n -v` to any command to
