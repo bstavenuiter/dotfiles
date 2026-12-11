@@ -5,17 +5,47 @@ local counts = require("reports.counts")
 local ESC = "\27"
 local RESET, BOLD, DIM, RED = ESC .. "[0m", ESC .. "[1m", ESC .. "[2m", ESC .. "[31m"
 local DAYS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+local MONTHS = { "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December" }
 local LABEL, CELL = 17, 6
 
+local mode = "week"
 local offset = 0
 local results = {}
 local bounds = {}
+local columns = {}
 local jobs = {}
 
-local function compute_bounds()
+local function day_of_month(at)
+  return tostring(os.date("*t", at).day)
+end
+
+local function week_columns()
   local today = os.date("*t")
   local since_monday = (today.wday + 5) % 7
   bounds = counts.bounds({ year = today.year, month = today.month, day = today.day - since_monday + 7 * offset }, 7)
+  columns = {}
+  for i, day in ipairs(DAYS) do
+    columns[i] = { head = day, sub = day_of_month(bounds[i]), from = i, to = i }
+  end
+end
+
+local function month_columns()
+  local today = os.date("*t")
+  local days = os.date("*t", os.time({ year = today.year, month = today.month + offset + 1, day = 0, hour = 0 })).day
+  bounds = counts.bounds({ year = today.year, month = today.month + offset, day = 1 }, days)
+  columns = {}
+  local from = 1
+  for i = 1, days do
+    if i == days or os.date("*t", bounds[i]).wday == 1 then
+      columns[#columns + 1] = { head = from == i and tostring(i) or (from .. "–" .. i), sub = "", from = from, to = i }
+      from = i + 1
+    end
+  end
+end
+
+local function compute_bounds()
+  if mode == "week" then week_columns() else month_columns() end
 end
 
 local function cell(text, color)
@@ -32,7 +62,9 @@ local function line_of(stat)
     return label .. RED .. result.error .. RESET
   end
   local out, sum = { label }, 0
-  for _, n in ipairs(result.days) do
+  for _, column in ipairs(columns) do
+    local n = 0
+    for i = column.from, column.to do n = n + result.days[i] end
     sum = sum + n
     out[#out + 1] = n == 0 and cell("·", DIM) or cell(tostring(n), stat.color)
   end
@@ -41,34 +73,40 @@ local function line_of(stat)
 end
 
 local function title()
-  if offset == 0 then return "this week" end
-  if offset == -1 then return "last week" end
-  return offset < 0 and (-offset .. " weeks ago") or (offset .. " weeks ahead")
+  if offset == 0 then return "this " .. mode end
+  if offset == -1 then return "last " .. mode end
+  if offset == 1 then return "next " .. mode end
+  return offset < 0 and (-offset .. " " .. mode .. "s ago") or (offset .. " " .. mode .. "s ahead")
+end
+
+local function period()
+  local first = os.date("*t", bounds[1])
+  if mode == "month" then return MONTHS[first.month] .. " " .. first.year end
+  return "Mon " .. os.date("%d %b", bounds[1]) .. " to Sun " .. os.date("%d %b %Y", bounds[7])
 end
 
 local function render()
-  local first, last = bounds[1], bounds[7]
   local busy = next(jobs) ~= nil and (DIM .. "   GitLab and Jira counting…" .. RESET) or ""
-  local head, dates = { string.rep(" ", LABEL) }, { string.rep(" ", LABEL) }
-  for i, day in ipairs(DAYS) do
-    head[#head + 1] = cell(day, DIM)
-    dates[#dates + 1] = cell(tostring(os.date("*t", bounds[i]).day), DIM)
+  local head, subs = { string.rep(" ", LABEL) }, { string.rep(" ", LABEL) }
+  for _, column in ipairs(columns) do
+    head[#head + 1] = cell(column.head, DIM)
+    subs[#subs + 1] = cell(column.sub, DIM)
   end
   local out = {
     ESC .. "[H",
-    " " .. BOLD .. "Week" .. RESET
-      .. DIM .. "  " .. title() .. ", Mon " .. os.date("%d %b", first) .. " to Sun " .. os.date("%d %b %Y", last)
-      .. RESET .. busy,
+    " " .. BOLD .. (mode == "week" and "Week" or "Month") .. RESET
+      .. DIM .. "  " .. title() .. ", " .. period() .. RESET .. busy,
     "",
     table.concat(head) .. "  " .. cell("Total", DIM),
-    table.concat(dates),
-    "",
   }
+  if mode == "week" then out[#out + 1] = table.concat(subs) end
+  out[#out + 1] = ""
   for _, stat in ipairs(counts.STATS) do
     out[#out + 1] = line_of(stat)
   end
   out[#out + 1] = ""
-  out[#out + 1] = DIM .. " [ ] week back and forward · r count again · q close" .. RESET
+  out[#out + 1] = DIM .. " [ ] " .. mode .. " back and forward · m " .. (mode == "week" and "month" or "week")
+    .. " · r count again · q close" .. RESET
   io.write(table.concat(out, ESC .. "[K\r\n") .. ESC .. "[K" .. ESC .. "[J")
   io.flush()
 end
@@ -94,7 +132,8 @@ local function handle(key)
   if key == "q" then return quit() end
   if key == "[" then offset = offset - 1 end
   if key == "]" then offset = offset + 1 end
-  if key == "[" or key == "]" or key == "r" then refresh() end
+  if key == "m" then mode, offset = mode == "week" and "month" or "week", 0 end
+  if key == "[" or key == "]" or key == "m" or key == "r" then refresh() end
 end
 
 local pending = ""

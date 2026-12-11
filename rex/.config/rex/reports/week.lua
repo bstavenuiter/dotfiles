@@ -4,7 +4,7 @@ rex.action{
   name     = "week",
   title    = "Week",
   category = "Reports",
-  keywords = "week report counts merge requests sessions jira tickets rex monday sunday",
+  keywords = "week month report counts merge requests sessions jira tickets rex monday sunday",
   run      = function(ctx)
     local _, err = rex.call("session.new_window", {
       session_id   = ctx.session_id,

@@ -139,7 +139,9 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   (`reports/week_view.lua`, run with `rex do`) of one calendar week, Monday to Sunday, starting with the current week.
   It shows the same counts as Statistics, from the same code (`reports/counts.lua`): a number per day and a total for
   the week, with no list of items. Local counts show at once; GitLab and Jira fill in in the background. [ and ] go a
-  week back and forward, r counts again, q closes the tab.
+  week back and forward, r counts again, q closes the tab. m switches to month mode and back: one calendar month,
+  starting with the current month, with one column per Monday-to-Sunday week that touches the month (only its days in
+  the month) and a total for the month. In month mode [ and ] go a month back and forward.
 - Patterns is left out for now.
 
 ## Git
