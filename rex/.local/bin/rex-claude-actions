@@ -52,6 +52,19 @@ mkdir -p "$dir"
 
 is_waiting() { [[ $(head -1 "$list" 2>/dev/null) == "$waiting" ]]; }
 
+record_finished() {
+  local claude_session cwd label key topic key_pattern='^[A-Z][A-Z0-9]*-[0-9]+'
+  claude_session=$(jq -r '.session_id // empty' <<<"$input")
+  cwd=$(jq -r '.cwd // empty' <<<"$input")
+  label=$(rex api call session.list '{}' 2>/dev/null \
+    | jq -r --arg id "$session" '.sessions[] | select(.session_id == $id) | .label // empty')
+  key=$(basename "$cwd" | grep -oE "$key_pattern")
+  [[ -n $key ]] || key=$(grep -oE "$key_pattern" <<<"$label")
+  topic=$(sed -E -e "s/^[A-Z][A-Z0-9]*-[0-9]+[[:space:]:_-]*//" -e 's/ · [0-9]+ steps?$//' <<<"$label")
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$session" "$key" "${cwd//$'\t'/ }" "$claude_session" \
+    "${topic//$'\t'/ }" >>"$HOME/.local/state/rex-cockpit/finished.tsv"
+}
+
 case $event in
   UserPromptSubmit)
     rm -f "$list" "$said"
@@ -67,6 +80,7 @@ case $event in
     printf '%s\n- [ ] %s\n  Answer it in the terminal.\n' "$waiting" "$message" >"$list"
     ;;
   Stop)
+    record_finished
     is_waiting && rm -f "$list"
     text=$(jq -r '.last_assistant_message // empty' <<<"$input")
     if [[ -z $text ]]; then

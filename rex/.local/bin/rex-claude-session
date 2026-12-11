@@ -4,23 +4,34 @@ set -euo pipefail
 input=$(cat)
 session_id=$(jq -r '.session_id // empty' <<<"$input")
 cwd=$(jq -r '.cwd // empty' <<<"$input")
+source=$(jq -r '.source // empty' <<<"$input")
 [[ -n $session_id && -n $cwd ]] || exit 0
+
+rex_session=
+label=
+if [[ -n ${REX_BLOCK:-} ]] && command -v rex >/dev/null; then
+  rex_session=$(rex whoami --json 2>/dev/null | jq -r '.session_id // empty' || true)
+  if [[ -n $rex_session ]]; then
+    label=$(rex api call session.list '{}' 2>/dev/null \
+      | jq -r --arg id "$rex_session" '.sessions[] | select(.session_id == $id) | .label // empty' || true)
+  fi
+fi
 
 key_pattern='^[A-Z][A-Z0-9]*-[0-9]+'
 key=$(basename "$cwd" | grep -oE "$key_pattern" || true)
-if [[ -z $key && -n ${REX_BLOCK:-} ]] && command -v rex >/dev/null; then
-  rex_session=$(rex whoami --json 2>/dev/null | jq -r '.session_id // empty' || true)
-  if [[ -n $rex_session ]]; then
-    key=$(rex api call session.list '{}' 2>/dev/null \
-      | jq -r --arg id "$rex_session" '.sessions[] | select(.session_id == $id) | .label // empty' \
-      | grep -oE "$key_pattern" || true)
-  fi
-fi
-[[ -n $key ]] || exit 0
+[[ -n $key ]] || key=$(grep -oE "$key_pattern" <<<"$label" || true)
 
 state_dir="$HOME/.local/state/rex-cockpit"
-state="$state_dir/claude-sessions.json"
 mkdir -p "$state_dir"
+
+if [[ -n $rex_session && ( $source == startup || $source == clear ) ]]; then
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$rex_session" "$key" "${cwd//$'\t'/ }" "$session_id" \
+    >>"$state_dir/opened.tsv"
+fi
+
+[[ -n $key ]] || exit 0
+
+state="$state_dir/claude-sessions.json"
 [[ -s $state ]] || echo '{}' >"$state"
 tmp=$(mktemp "$state_dir/.claude-sessions.XXXXXX")
 jq --arg key "$key" --arg id "$session_id" --arg cwd "$cwd" \

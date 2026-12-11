@@ -1,6 +1,6 @@
 # REX-22: Record opened and finished sessions
 
-Status: open
+Status: done
 
 ## Desired output
 

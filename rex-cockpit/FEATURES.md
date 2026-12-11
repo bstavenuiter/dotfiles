@@ -106,6 +106,17 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   Claude is at its prompt; otherwise it shows the answers and does not send them. `:cq` closes without changes.
   Haiku keeps each step under 60 characters.
 
+## Reports
+
+- The Claude hooks record sessions in `~/.local/state/rex-cockpit/`, one tab-separated line per event, for Claude
+  in Rex only. `rex-claude-session` appends to `opened.tsv` when a new conversation starts (SessionStart `startup` or
+  `clear`): time, Rex session id, ticket key or empty, folder, Claude session id. `rex-claude-actions` appends to
+  `finished.tsv` at each Stop: the same fields and the topic, which is the Rex session label without the ticket key
+  and the steps suffix. The time is in seconds since 1970. The hooks make no network calls.
+- `reports/log.lua` reads the files back: `opened(from, to)` and `finished(from, to)` return the rows with
+  `from <= time < to`.
+- Today and Statistics come next, as terminal views (`rex do`, like the inbox). Patterns is left out for now.
+
 ## Git
 
 - **Create Worktree…** (palette; `rex do create_worktree name=… [valet=…] [base=…] [dir=…]`) makes a worktree of the

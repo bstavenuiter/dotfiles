@@ -29,7 +29,7 @@ rex/                         stow package -> ~
     actions/                 ⌘⇧A action list
     meta/                    New Rex ticket
     watcher/                 background `rex do` script: caches, notifications
-    reports/                 Today, Statistics, Patterns
+    reports/                 session log reader, Today, Statistics
   .local/bin/rex-land        land a REX ticket worktree and reload
 rex-cockpit/                 not a stow package
   PLAN.md, FEATURES.md, CLAUDE.md
@@ -103,7 +103,9 @@ rex-cockpit/                 not a stow package
 ### 5. Extras
 
 - Create worktree, Open Valet site, Open Jira ticket, Open last link.
-- Today, Statistics, Patterns as HTML reports in terminal-browser.
+- The Claude hooks record opened and finished sessions in `opened.tsv` and `finished.tsv`.
+- Today and Statistics are terminal views (`rex do`, like the inbox) that read these files.
+- Patterns is left out for now.
 
 ## Limits
 
