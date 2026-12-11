@@ -7,11 +7,10 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 - **⌘I** (palette: Inbox) switches to the Inbox session and back. It lists merge requests to review, your Jira
   tickets by sprint and project, and your other merge requests. It is cached in `~/.local/state/rex-inbox/inbox.json`.
 - In the Inbox, Enter on a Jira ticket row runs Start Ticket: it goes to the ticket's session, or starts one and switches
-  to it. Enter on a merge request row opens it in the browser, and `o` opens any row in the browser. An Enter key
-  binding does this, because a `rex do` script cannot switch sessions without Remote Control; the view writes the
-  selected ticket key to `~/.local/state/rex-inbox/selected.json`. The binding itself queues the switch to the session
-  that Start Ticket returns. `c` on a ticket row, or on a merge request row whose title names a ticket, goes to a plain
-  shell session for that key or makes one, through a `c` key binding that reads the same file.
+  to it. Enter on a merge request row opens it in the browser, and `o` opens any row in the browser. `c` on a ticket
+  row, or on a merge request row whose title names a ticket, goes to a plain shell session for that key or makes one.
+  Enter and `c` work through key bindings that read the selected row from `~/.local/state/rex-inbox/selected.json`
+  and switch with `rex.client.perform`. Rex.app refuses that switch unless Remote Control is on (Settings, General).
 
 ## Tickets
 
