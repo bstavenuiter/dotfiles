@@ -95,8 +95,8 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 - A session with open steps has ` · N steps` at the end of its label, after the ticket key and name. The watcher
   updates it every 2 seconds and keeps it when the session is renamed.
 - **⌘⇧A** (palette: Action List…) opens the focused session's list in nvim, in a floating pane
-  (`rex-action-list`). Tick off steps with `[x]` and write answers after `Answer:` under each question, on as many
-  lines as you like. `:wq` saves the ticks and sends all answers to that session's Claude as one message, only while
+  (`rex-action-list`). Tick off steps with `[x]` and write answers after the `Answer:` line under each step, on as
+  many lines as you like. `:wq` saves the ticks and sends all answers to that session's Claude as one message, only while
   Claude is at its prompt; otherwise it shows the answers and does not send them. `:cq` closes without changes.
   Haiku keeps each step under 60 characters.
 

@@ -17,13 +17,13 @@ pause() {
 cp "$list" "$before"
 
 {
-  echo '<!-- Tick off steps with [x]. Write answers after "Answer:", on as many lines as you like.'
+  echo '<!-- Tick off steps with [x]. Write an answer after "Answer:" to tell Claude something about a step.'
   echo '     :wq saves the ticks and sends the answers to Claude as one message. :cq closes without changes. -->'
   echo
   awk '
-    /^- \[/ { if (q) print "  Answer: "; q = ($0 ~ /^- \[.\] \?/) }
-    /^- \[/ || started { started = 1; print }
-    END { if (q) print "  Answer: " }
+    /^- \[/ { if (started) print "  Answer: "; started = 1 }
+    started { print }
+    END { if (started) print "  Answer: " }
   ' "$list"
 } >"$edit"
 
@@ -33,7 +33,7 @@ header=$(awk '/^- \[/ { exit } { print }' "$list")
 steps=$(awk '/^<!--/,/-->/ { next } /^[[:space:]]*Answer:/ { skip = 1; next } /^- \[/ { skip = 0 } !skip && /^- \[|^[[:space:]]+[^[:space:]]/ { print }' "$edit")
 message=$(awk '
   function flush() { if (q != "" && answer ~ /[^[:space:]]/) { printf "%sQ: %s\nA: %s", sep, q, answer; sep = "\n\n" } q = ""; answer = ""; in_answer = 0 }
-  /^- \[/ { flush(); if ($0 ~ /^- \[.\] \?/) { q = $0; sub(/^- \[.\] \?[[:space:]]*/, "", q) } next }
+  /^- \[/ { flush(); q = $0; sub(/^- \[.\] (\?[[:space:]]*)?/, "", q); next }
   q != "" && /^[[:space:]]*Answer:/ { in_answer = 1; line = $0; sub(/^[[:space:]]*Answer:[[:space:]]*/, "", line); answer = line; next }
   in_answer { line = $0; sub(/^[[:space:]]+/, "", line); answer = answer (answer == "" ? "" : "\n") line }
   END { flush() }
