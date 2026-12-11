@@ -50,6 +50,14 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 - The quick terminal drops down from the top of the tab and keeps its shell while hidden.
 - **⌃H/J/K/L** move between panes, and pass through to nvim when it has a split in that direction.
 
+## Sidebar
+
+- **⌘B** (palette: Toggle Sidebar) opens and closes a right split of 30% beside the tab's terminals. It lists the
+  markdown files in the focused terminal's folder (its git root, if it has one), newest first, under **Agent notes**
+  and **Runbooks** (files with "runbook" in the name). A folder named for another ticket than the session's (from
+  the session label or the folder name) is left out, and so are `.git`, `node_modules` and `vendor`. j/k move, r
+  refreshes (it also refreshes every 10 seconds), q closes. ⌘B, because ⌘D is Rex's Split Pane Right.
+
 ## GitLab
 
 - **Open Merge Request for Current Branch** (palette) opens the branch's merge request, or GitLab's page to make one.

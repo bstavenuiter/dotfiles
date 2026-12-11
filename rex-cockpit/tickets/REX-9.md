@@ -1,6 +1,6 @@
 # REX-9: Sidebar pane with agent notes
 
-Status: open
+Status: done
 
 ## Desired output
 
