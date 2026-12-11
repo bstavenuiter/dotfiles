@@ -6,6 +6,7 @@ local tickets = require("inbox.tickets")
 local REFRESH_SECONDS = 300
 local state_dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/rex-inbox"
 local cache_path = state_dir .. "/inbox.json"
+local selected_path = state_dir .. "/selected.json"
 
 local ESC = "\27"
 local RESET, BOLD, DIM, REVERSE = ESC .. "[0m", ESC .. "[1m", ESC .. "[2m", ESC .. "[7m"
@@ -174,8 +175,25 @@ local function keep_cursor_visible()
   top = math.max(1, math.min(top, math.max(1, #lines - height + 1)))
 end
 
+local written_selection
+
+local function write_selection()
+  local line = lines[cursor]
+  local key = line and line.kind == "row" and line.row.kind == "ticket" and line.row.reference or ""
+  if key == written_selection then
+    return
+  end
+  written_selection = key
+  local file = io.open(selected_path, "w")
+  if file then
+    file:write(rex.json.encode({ block_id = rex.block_id, key = key }))
+    file:close()
+  end
+end
+
 local function render()
   keep_cursor_visible()
+  write_selection()
   local out = { ESC .. "[H" }
   local updated = inbox.at > 0 and ("updated " .. os.date("%H:%M", inbox.at)) or "not fetched yet"
   local header = { { " Inbox", BOLD }, { "  " .. updated, DIM } }
@@ -191,7 +209,7 @@ local function render()
     out[#out + 1] = ESC .. "[K\r\n"
   end
   local footer = notice and { " " .. notice, BLUE }
-    or { " j/k move · enter open or fold · c session · space fold · r refresh · q quit", DIM }
+    or { " j/k move · enter ticket session, open or fold · o browser · c session · space fold · r refresh · q quit", DIM }
   out[#out + 1] = paint({ footer }, columns)
   out[#out + 1] = ESC .. "[K"
   io.write(table.concat(out))
@@ -241,19 +259,8 @@ local function toggle_fold(line, fold)
   rebuild(line.key)
 end
 
-local function open_session()
-  local line = lines[cursor]
-  if line == nil or line.kind ~= "row" then
-    return
-  end
-  local key = line.row.kind == "ticket" and line.row.reference or sources.key_in(line.row.title)
-  if key == nil then
-    notice = "this merge request names no ticket"
-  else
-    notice = "opening a session for " .. key .. "…"
-    render()
-    notice = tickets.open(key)
-  end
+local function flash(text)
+  notice = text
   render()
   if notice_timer then
     notice_timer:cancel()
@@ -264,19 +271,41 @@ local function open_session()
   end)
 end
 
+local function open_session()
+  local line = lines[cursor]
+  if line == nil or line.kind ~= "row" then
+    return
+  end
+  local key = line.row.kind == "ticket" and line.row.reference or sources.key_in(line.row.title)
+  if key == nil then
+    return flash("this merge request names no ticket")
+  end
+  notice = "opening a session for " .. key .. "…"
+  render()
+  flash(tickets.open(key))
+end
+
+local function open_in_browser()
+  local line = lines[cursor]
+  if line and line.kind == "row" then
+    rex.exec({ "open", line.row.url }, { timeout = 5 })
+  end
+end
+
 local function activate()
   local line = lines[cursor]
   if line == nil then
     return
   end
-  if line.kind == "row" then
-    rex.exec({ "open", line.row.url }, { timeout = 5 })
-  else
+  if line.kind ~= "row" then
     toggle_fold(line)
+  elseif line.row.kind ~= "ticket" then
+    open_in_browser()
   end
 end
 
 local function quit()
+  os.remove(selected_path)
   rex.session.set_label({ label = "Inbox" })
   io.write(ESC .. "]7501;state=clear" .. ESC .. "\\" .. ESC .. "[?25h" .. ESC .. "[?1049l")
   io.flush()
@@ -288,7 +317,7 @@ local KEYS = {
   ["\27[A"] = "up", ["\27[B"] = "down", ["\27[C"] = "unfold", ["\27[D"] = "fold",
   ["\27[5~"] = "page_up", ["\27[6~"] = "page_down",
   k = "up", j = "down", l = "unfold", h = "fold", g = "first", G = "last",
-  ["\r"] = "activate", ["\n"] = "activate", o = "activate", c = "session",
+  ["\r"] = "activate", ["\n"] = "activate", o = "browser", c = "session",
   [" "] = "toggle", r = "refresh", q = "quit",
 }
 
@@ -314,6 +343,8 @@ local function handle(name)
     return toggle_fold(line, true)
   elseif name == "unfold" and line then
     return toggle_fold(line, false)
+  elseif name == "browser" then
+    return open_in_browser()
   elseif name == "session" then
     return open_session()
   elseif name == "refresh" then

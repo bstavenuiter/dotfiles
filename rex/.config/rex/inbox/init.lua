@@ -43,3 +43,18 @@ rex.action{
 }
 
 rex.bind("cmd+i", "inbox")
+
+local selected_path = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/rex-inbox/selected.json"
+
+rex.bind("enter", function(ctx)
+  local file = io.open(selected_path)
+  if file == nil then return false end
+  local ok, selected = pcall(rex.json.decode, file:read("*a"))
+  file:close()
+  if not ok or type(selected) ~= "table" or selected.block_id ~= ctx.block_id or (selected.key or "") == "" then
+    return false
+  end
+  local _, err = rex.invoke("ticket_start", { key = selected.key })
+  if err then error(err, 0) end
+  return true
+end)
