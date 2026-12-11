@@ -1,6 +1,6 @@
 # REX-18: Claude hooks for Rex come from dotfiles
 
-Status: open
+Status: done
 
 ## Desired output
 

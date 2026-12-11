@@ -1,0 +1,66 @@
+{
+  "SessionStart": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
+          "timeout": 5
+        }
+      ]
+    },
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "~/.local/bin/rex-claude-session 2>/dev/null || true",
+          "timeout": 5
+        }
+      ]
+    }
+  ],
+  "Stop": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "~/.local/bin/rex-claude-actions Stop 2>/dev/null || true",
+          "timeout": 5
+        }
+      ]
+    }
+  ],
+  "UserPromptSubmit": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "~/.local/bin/rex-claude-actions UserPromptSubmit 2>/dev/null || true",
+          "timeout": 5
+        }
+      ]
+    }
+  ],
+  "Notification": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "~/.local/bin/rex-claude-actions Notification 2>/dev/null || true",
+          "timeout": 5
+        }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "~/.local/bin/rex-claude-actions PostToolUse 2>/dev/null || true",
+          "timeout": 5
+        }
+      ]
+    }
+  ]
+}

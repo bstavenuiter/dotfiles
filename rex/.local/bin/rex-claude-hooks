@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+check=false
+if [[ ${1:-} == --check ]]; then
+  check=true
+  shift
+fi
+settings=${1:-$HOME/.claude/settings.json}
+repo=$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd)
+wanted="$repo/rex-cockpit/claude-hooks.json"
+
+current=$(cat "$settings" 2>/dev/null || echo '{}')
+missing=$(jq -c --slurpfile wanted "$wanted" '
+  .hooks as $hooks
+  | [$wanted[0] | to_entries[] | .key as $event | .value[]
+      | select((.hooks | map(.command)) - [($hooks[$event] // [])[].hooks[]?.command] | length > 0)
+      | { event: $event, group: . }]' <<<"$current")
+
+if [[ $missing == "[]" ]]; then
+  echo "rex-claude-hooks: every Rex hook is in $settings"
+  exit 0
+fi
+
+if $check; then
+  jq -r '.[] | "missing: \(.event): \(.group.hooks | map(.command) | join(", "))"' <<<"$missing" >&2
+  exit 1
+fi
+
+tmp=$(mktemp "$settings.XXXXXX")
+jq --argjson missing "$missing" \
+  'reduce $missing[] as $m (.; .hooks[$m.event] += [$m.group])' <<<"$current" >"$tmp"
+mv "$tmp" "$settings"
+jq -r '.[] | "added: \(.event): \(.group.hooks | map(.command) | join(", "))"' <<<"$missing"

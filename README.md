@@ -15,6 +15,15 @@ cd ~/code/dotfiles
 stow aerospace brew ghostty herdr nvim rex scripts skhd tmux yabai zsh
 ```
 
+After `stow rex`, add the Claude Code hooks of the Rex cockpit to
+`~/.claude/settings.json`. That file is not stowed, because other tools write
+hooks to it too. `rex-claude-hooks --check` shows what is missing.
+
+```sh
+stow rex
+rex-claude-hooks
+```
+
 `.stowrc` sets `--target=~`, so no `-t` is needed. Add `-n -v` to any command to
 see what it would do first.
 

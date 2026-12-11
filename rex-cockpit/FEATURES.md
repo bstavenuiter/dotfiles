@@ -28,6 +28,9 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   of the folder name (`REX-4`, `DOOZER-1171.scooter`) or of the Rex session label to the Claude session id in
   `~/.local/state/rex-cockpit/claude-sessions.json`. Start Ticket runs `claude --resume <id>` for a recorded key,
   and a new Claude when there is none or the resume fails.
+- `rex-claude-hooks` adds the Claude hooks the cockpit needs, listed in `rex-cockpit/claude-hooks.json`, to
+  `~/.claude/settings.json`. It adds only the hooks that are missing and keeps all other hooks and settings.
+  `--check` lists the missing hooks and exits 1, without a change.
 
 ## Rex tickets
 
