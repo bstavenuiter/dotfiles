@@ -96,8 +96,9 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   updates it every 2 seconds and keeps it when the session is renamed.
 - **⌘⇧A** (palette: Action List…) shows the focused session's steps that are not questions; choose the ones you did
   and press ⌘↩ to tick them off. Questions are not ticked off: when the list has questions and Claude is at its
-  prompt, a second list shows them. Choose a question to type its answer, and choose **Send N answers to Claude** to
-  send all answers to that session's Claude as one message. Haiku keeps each step under 60 characters, so it fits in the palette.
+  prompt, a second list shows them. Choose a question to type its answer; Enter saves it and asks the next unanswered
+  question, Esc goes back to the list. **Send N answers to Claude** sends all answers to that session's Claude as one
+  message, and **Back to the steps** returns to the tick list with the answers kept. Haiku keeps each step under 60 characters, so it fits in the palette.
 
 ## GitLab
 
