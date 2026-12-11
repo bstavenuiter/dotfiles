@@ -104,6 +104,15 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 - **Open Merge Request for Current Branch** (palette) opens the branch's merge request, or GitLab's page to make one.
 
+## Open in browser
+
+- **Open Jira Ticket** (palette) opens the Jira ticket of the focused session: the key at the start of its label, else
+  in its folder name.
+- **Open Last Link** (palette) opens the newest link the focused session's Claude printed, read as the sidebar's Links.
+- **Open App in Browser** (palette) opens the Laravel Valet site of the folder the focused terminal is in, for example
+  `https://main.sherlock.test`: a linked site (`valet link`) or a folder of a parked path, https when Valet secured it.
+- Each one says why when there is nothing to open. They open with the macOS `open` command.
+
 ## Projects
 
 - **⌘J** (palette: Folders…) lists every folder in `~/code` and `~/code/gcp-tf-managed`, read with `find` when it

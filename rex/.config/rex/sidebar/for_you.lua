@@ -88,7 +88,7 @@ local function ticket_rows(out, server)
   return rows
 end
 
-local function jira_server()
+function M.jira_server()
   local path = os.getenv("JIRA_CONFIG_FILE") or (os.getenv("HOME") .. "/.config/.jira/.config.yml")
   local file = io.open(path)
   if file == nil then return "" end
@@ -129,7 +129,7 @@ function M.collect()
     cached.mrs = mr_rows(mrs.stdout, key) or cached.mrs
   end
   if tickets and tickets.ok then
-    cached.tickets = ticket_rows(tickets.stdout, jira_server())
+    cached.tickets = ticket_rows(tickets.stdout, M.jira_server())
   elseif tickets and (tickets.stdout .. tickets.stderr):find("No result found", 1, true) then
     cached.tickets = {}
   end

@@ -1,6 +1,6 @@
 # REX-20: Open actions: Jira ticket, last link, app in browser
 
-Status: open
+Status: done
 
 ## Desired output
 

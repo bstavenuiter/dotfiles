@@ -47,12 +47,26 @@ function M.name(folder, key)
   return key or folder:gsub("[^%w]", "-")
 end
 
+local function command(folder, key)
+  return { "sh", "-c", SCRIPT, "sh", transcript(key), projects_dir(folder), FILTER }
+end
+
+local function parse(stdout)
+  local seen = {}
+  for when, url in stdout:gmatch("([^\t\n]+)\t([^\n]+)") do
+    url = url:gsub("[%.,;:!%?%*_]+$", "")
+    if #url > #"https://" then
+      seen[url] = math.max(seen[url] or 0, epoch(when))
+    end
+  end
+  return seen
+end
+
 function M.fetch(folder, key)
   if job ~= nil then return end
   job = {
     name   = M.name(folder, key),
-    handle = rex.exec.start({ "sh", "-c", SCRIPT, "sh", transcript(key), projects_dir(folder), FILTER },
-      { env = ENV, timeout = 30, detach = true }),
+    handle = rex.exec.start(command(folder, key), { env = ENV, timeout = 30, detach = true }),
   }
 end
 
@@ -61,19 +75,22 @@ function M.collect()
   local name, result = job.name, job.handle and job.handle:wait()
   job = nil
   if result == nil or not result.ok then return false end
-  local seen = {}
-  for when, url in result.stdout:gmatch("([^\t\n]+)\t([^\n]+)") do
-    url = url:gsub("[%.,;:!%?%*_]+$", "")
-    if #url > #"https://" then
-      seen[url] = math.max(seen[url] or 0, epoch(when))
-    end
-  end
+  local seen = parse(result.stdout)
   rex.exec({ "mkdir", "-p", STATE_DIR }, { timeout = 5 })
   local file = io.open(cache_path(name), "w")
   if file == nil then return false end
   file:write(rex.json.encode(seen))
   file:close()
   return true
+end
+
+function M.newest(folder, key)
+  local result = rex.exec(command(folder, key), { env = ENV, timeout = 10 })
+  local newest, newest_time
+  for url, when in pairs(parse((result and result.stdout) or "")) do
+    if newest_time == nil or when > newest_time then newest, newest_time = url, when end
+  end
+  return newest
 end
 
 local function decode(text)
