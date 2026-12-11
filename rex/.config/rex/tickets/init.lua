@@ -165,7 +165,7 @@ rex.action{
       result.branch = place.branch
       result.session_id = start_session(key, place.dir, place.prefix)
     end
-    rex.client.queue("session.select", { session_id = result.session_id })
+    pcall(rex.client.queue, "session.select", { session_id = result.session_id })
     return result
   end,
 }
