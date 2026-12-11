@@ -12,6 +12,10 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 - **Start Ticket…** (palette; `rex do ticket_start key=<KEY>`) goes to the session whose label starts with the key. If
   there is none, it finds the ticket's folder or worktree from `inbox/tickets.lua` and `~/.config/durable/projects/*.yaml`,
   opens a session labelled with the key there and starts Claude with "Pick up KEY: read the ticket and restate its goal."
+- A Claude SessionStart hook (`rex-claude-session`, registered in `~/.claude/settings.json`) records the ticket key
+  of the folder name (`REX-4`, `DOOZER-1171.scooter`) or of the Rex session label to the Claude session id in
+  `~/.local/state/rex-cockpit/claude-sessions.json`. Start Ticket runs `claude --resume <id>` for a recorded key,
+  and a new Claude when there is none or the resume fails.
 
 ## Rex tickets
 
@@ -24,12 +28,6 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   and `rex do rex_tickets key=REX-<n>`; these leave the app on the session it shows.
 - **`rex-land`**, run in a ticket's worktree once its work is committed, rebases it onto the main checkout's branch,
   checks the config, fast-forwards the main checkout, runs `stow rex` and reloads Rex.
-
-## Tickets
-
-- A Claude SessionStart hook (`rex-claude-session`, registered in `~/.claude/settings.json`) records the ticket key
-  of the folder name (`REX-4`, `DOOZER-1171.scooter`) or of the Rex session label to the Claude session id in
-  `~/.local/state/rex-cockpit/claude-sessions.json`.
 
 ## Panes
 

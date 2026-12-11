@@ -1,6 +1,6 @@
 # REX-4: Resume by ticket key
 
-Status: open
+Status: done
 
 ## Desired output
 

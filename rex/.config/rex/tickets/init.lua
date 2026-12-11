@@ -7,8 +7,22 @@ local function shell_quote(text)
   return "'" .. text:gsub("'", "'\\''") .. "'"
 end
 
+local CLAUDE_SESSIONS = os.getenv("HOME") .. "/.local/state/rex-cockpit/claude-sessions.json"
+
+local function recorded_claude_session(key)
+  local file = io.open(CLAUDE_SESSIONS)
+  if file == nil then return nil end
+  local ok, sessions = pcall(rex.json.decode, file:read("*a"))
+  file:close()
+  local entry = ok and type(sessions) == "table" and sessions[key]
+  return type(entry) == "table" and entry.session_id or nil
+end
+
 local function claude_command(key)
-  return "claude " .. shell_quote("Pick up " .. key .. ": read the ticket and restate its goal.")
+  local new = "claude " .. shell_quote("Pick up " .. key .. ": read the ticket and restate its goal.")
+  local id = recorded_claude_session(key)
+  if id == nil then return new end
+  return "claude --resume " .. shell_quote(id) .. " || " .. new
 end
 
 local function find_session(key)
