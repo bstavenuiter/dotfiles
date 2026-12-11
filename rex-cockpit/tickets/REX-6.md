@@ -1,6 +1,6 @@
 # REX-6: Ticket key stays in renamed session labels
 
-Status: open
+Status: done
 
 ## Desired output
 

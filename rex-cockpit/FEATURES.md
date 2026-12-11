@@ -33,6 +33,10 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 ## Sessions
 
+- A watcher (`watcher/watch.lua`, run with `rex do --all` and restarted at each config load) keeps the ticket key
+  at the start of a renamed session label: a rename to `fix-login-redirect` becomes `DOOZER-1264 fix-login-redirect`.
+  The key comes from the new label, the old label, or the folder name of a terminal in the session. Sessions without
+  a ticket keep their name.
 - **⌘J** (palette: Next Waiting Session) goes to the next session after the current one, in session order, whose
   program status is blocked or done. It wraps around, and does nothing when no other session waits.
 
