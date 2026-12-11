@@ -94,10 +94,10 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   A new prompt to Claude empties the list.
 - A session with open steps has ` · N steps` at the end of its label, after the ticket key and name. The watcher
   updates it every 2 seconds and keeps it when the session is renamed.
-- **⌘⇧A** (palette: Action List…) shows the focused session's steps; choose the ones you did and press ⌘↩ to tick
-  them off. When questions are still open and Claude is at its prompt, a second list shows them: choose a question to
-  type its answer, and choose **Send N answers to Claude** to send all answers to that session's Claude as one
-  message. Haiku keeps each step under 60 characters, so it fits in the palette.
+- **⌘⇧A** (palette: Action List…) shows the focused session's steps that are not questions; choose the ones you did
+  and press ⌘↩ to tick them off. Questions are not ticked off: when the list has questions and Claude is at its
+  prompt, a second list shows them. Choose a question to type its answer, and choose **Send N answers to Claude** to
+  send all answers to that session's Claude as one message. Haiku keeps each step under 60 characters, so it fits in the palette.
 
 ## GitLab
 

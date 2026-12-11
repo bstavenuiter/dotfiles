@@ -63,28 +63,32 @@ rex.action{
     local header, steps = read_steps(path)
     if #steps == 0 then error("Action list: no steps wait on you in this session", 0) end
 
-    local items = {}
+    local items, open = {}, {}
     for i, step in ipairs(steps) do
-      items[i] = { id = tostring(i), title = (step.question and "? " or "") .. step.text,
-        subtitle = step.detail and step.detail:gsub("^%s+", ""):gsub("\n%s*", " · "), selected = step.done }
+      if step.question then
+        open[#open + 1] = step
+      else
+        items[#items + 1] = { id = tostring(i), title = step.text, selected = step.done,
+          subtitle = step.detail and step.detail:gsub("^%s+", ""):gsub("\n%s*", " · ") }
+      end
     end
-    local questions = false
-    for _, step in ipairs(steps) do questions = questions or (step.question and not step.done) end
-    local ticked, why = rex.ui.pick{ title = "Tick off the steps you did", items = items, multiple = true,
-      confirm = questions and "Tick off, then answer questions" or "Tick off" }
-    if ticked == nil then return cancelled(why) end
-    local done = {}
-    for _, id in ipairs(ticked) do done[tonumber(id)] = true end
-    for i, step in ipairs(steps) do step.done = done[i] == true end
-    write_steps(path, header, steps)
 
-    local open = {}
-    for _, step in ipairs(steps) do
-      if not step.done and step.question then open[#open + 1] = step end
+    local ticked, why = {}, nil
+    if #items > 0 then
+      ticked, why = rex.ui.pick{ title = "Tick off the steps you did", items = items, multiple = true,
+        confirm = #open > 0 and "Tick off, then answer questions" or "Tick off" }
+      if ticked == nil then return cancelled(why) end
+      local done = {}
+      for _, id in ipairs(ticked) do done[tonumber(id)] = true end
+      for i, step in ipairs(steps) do
+        if not step.question then step.done = done[i] == true end
+      end
+      write_steps(path, header, steps)
     end
+
     if #open == 0 then return { ticked = #ticked } end
     if claude_at_prompt(ctx.session_id) == nil then
-      return { ticked = #ticked, note = "Claude is not at its prompt, so no answers were asked" }
+      error("Action list: Claude is not at its prompt, so its questions cannot be answered now", 0)
     end
 
     local answers = {}
