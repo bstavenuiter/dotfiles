@@ -1,6 +1,6 @@
 # REX-2: ⌘K ticket picker
 
-Status: open
+Status: done
 
 ## Desired output
 

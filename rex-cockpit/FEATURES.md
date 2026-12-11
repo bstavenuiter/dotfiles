@@ -9,6 +9,8 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 ## Tickets
 
+- **⌘K** (palette: Tickets…) lists the Jira tickets from the inbox cache and the open REX tickets; a full key that is
+  not listed is accepted too. Picking one goes to the session whose label starts with the key, or runs Start Ticket.
 - **Start Ticket…** (palette; `rex do ticket_start key=<KEY>`) goes to the session whose label starts with the key. If
   there is none, it finds the ticket's folder or worktree from `inbox/tickets.lua` and `~/.config/durable/projects/*.yaml`,
   opens a session labelled with the key there and starts Claude with "Pick up KEY: read the ticket and restate its goal."

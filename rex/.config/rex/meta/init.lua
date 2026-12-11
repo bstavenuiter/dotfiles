@@ -216,3 +216,5 @@ rex.action{
 
 rex.bind("ctrl+cmd+t", "rex_ticket_new")
 rex.bind("ctrl+cmd+shift+t", "rex_tickets")
+
+return { repo_root = repo_root, tickets = tickets }
