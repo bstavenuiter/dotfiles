@@ -1,6 +1,6 @@
 # REX-25: Week report
 
-Status: open
+Status: done
 
 ## Desired output
 

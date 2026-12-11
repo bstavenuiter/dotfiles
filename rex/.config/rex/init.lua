@@ -13,6 +13,7 @@ require("watcher")
 require("sidebar")
 require("action_list")
 require("reports.statistics")
+require("reports.week")
 require("today")
 
 -- Move between panes like vim window motions; neovim keeps the key while its title has a split that way (github.com/fdarian/rex-navigator).

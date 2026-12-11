@@ -127,13 +127,19 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   yesterday), in the format of `argus worked-on`: REX tickets landed as done (kind `argus-ticket`, which the nvim
   `WorkedOn` command reads) and Claude sessions that finished a turn, each with its ticket key and Jira link.
 - **Statistics** (palette, category Reports) opens a tab in the current session with a terminal view
-  (`reports/statistics_view.lua`, run with `rex do`) of the last 30 days. Each count has its own colour, a bar per day
-  in block characters (scaled to its busiest day, `·` for none), and its totals for the last 7 days and today: your
+  (`reports/statistics_view.lua`, run with `rex do`, with the counts in `reports/counts.lua`) of the last 30 days.
+  Each count has its own colour, a bar per day in block characters (scaled to its busiest day, `·` for none), and its
+  totals for the last 7 days and today: your
   merge requests opened and merged (`glab`, any repo), sessions opened and done (from `reports/log.lua`; a Claude
   session counts done once a day), Jira tickets you reported and tickets assigned to you that went to done (`jira`),
   and REX tickets created and done (`git log` of the main checkout: the commit that adds the ticket file, and the one
   that sets its Status to done). Local counts show at once; GitLab and Jira fill in in the background, or show why
   they failed in red. r counts again, q closes the tab.
+- **Week** (palette, category Reports) opens a tab in the current session with a terminal view
+  (`reports/week_view.lua`, run with `rex do`) of one calendar week, Monday to Sunday, starting with the current week.
+  It shows the same counts as Statistics, from the same code (`reports/counts.lua`): a number per day and a total for
+  the week, with no list of items. Local counts show at once; GitLab and Jira fill in in the background. [ and ] go a
+  week back and forward, r counts again, q closes the tab.
 - Patterns is left out for now.
 
 ## Git
