@@ -18,22 +18,40 @@ local function suffix(extra, mrs)
     return out
 end
 
--- What Argus saw that day (`argus worked-on <offset>`): Argus tickets landed as done and
--- Claude sessions that finished a turn, each with its ticket key (or nil).
-local function argus_worked_on(offset)
-    local bin = vim.fn.exepath("argus")
-    if bin == "" then
-        bin = vim.fn.expand("~/Applications/Argus.app/Contents/MacOS/Argus")
-    end
-    if vim.fn.executable(bin) == 0 then
+local function worked_on_items(cmd)
+    if vim.fn.executable(cmd[1]) == 0 then
         return {}
     end
-    local out = vim.fn.system({ bin, "worked-on", tostring(offset) })
+    local out = vim.fn.system(cmd)
     if vim.v.shell_error ~= 0 then
         return {}
     end
     local ok, data = pcall(vim.json.decode, out, { luanil = { object = true } })
     return ok and data.items or {}
+end
+
+-- What Argus and Rex saw that day (`argus worked-on`, `rex-cockpit-worked-on`): tickets landed as done and
+-- Claude sessions that finished a turn, each with its ticket key (or nil).
+local function argus_worked_on(offset)
+    local argus = vim.fn.exepath("argus")
+    if argus == "" then
+        argus = vim.fn.expand("~/Applications/Argus.app/Contents/MacOS/Argus")
+    end
+    local sources = {
+        worked_on_items({ argus, "worked-on", tostring(offset) }),
+        worked_on_items({ vim.fn.expand("~/.local/bin/rex-cockpit-worked-on"), tostring(offset) }),
+    }
+    local items, seen = {}, {}
+    for _, source in ipairs(sources) do
+        for _, it in ipairs(source) do
+            local id = it.key or ("title:" .. (it.title or ""))
+            if not seen[id] then
+                seen[id] = true
+                table.insert(items, it)
+            end
+        end
+    end
+    return items
 end
 
 -- Combine Jira, GitLab and Argus activity for a day offset (0 = today, -1 =
