@@ -54,7 +54,10 @@ rex.bind("enter", function(ctx)
   if not ok or type(selected) ~= "table" or selected.block_id ~= ctx.block_id or (selected.key or "") == "" then
     return false
   end
-  local _, err = rex.invoke("ticket_start", { key = selected.key })
+  local result, err = rex.invoke("ticket_start", { key = selected.key })
   if err then error(err, 0) end
+  if result and result.session_id then
+    rex.client.queue("session.select", { session_id = result.session_id })
+  end
   return true
 end)
