@@ -25,6 +25,11 @@ local function session_exists(session_id)
   return false
 end
 
+local function select_session(session_id)
+  local _, err = rex.client.perform{ action = "session.select", args = { session_id = session_id } }
+  if err then error("Go to session: " .. err, 0) end
+end
+
 rex.bind("enter", function(ctx)
   local file = io.open(SELECTED)
   if file == nil then return false end
@@ -34,11 +39,11 @@ rex.bind("enter", function(ctx)
   if selected.rex_ticket then
     local result, err = rex.invoke("rex_tickets", { key = selected.rex_ticket })
     if err then error(err, 0) end
-    rex.client.queue("session.select", { session_id = result.session_id })
+    select_session(result.session_id)
     return true
   end
   if selected.session_id and session_exists(selected.session_id) then
-    rex.client.queue("session.select", { session_id = selected.session_id })
+    select_session(selected.session_id)
     return true
   end
   return false

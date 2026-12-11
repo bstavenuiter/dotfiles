@@ -48,6 +48,11 @@ rex.bind("cmd+i", "inbox")
 
 local selected_path = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/rex-inbox/selected.json"
 
+local function select_session(session_id)
+  local _, err = rex.client.perform{ action = "session.select", args = { session_id = session_id } }
+  if err then error("Go to session: " .. err, 0) end
+end
+
 local function selected_in(block_id)
   local file = io.open(selected_path)
   if file == nil then return nil end
@@ -62,7 +67,7 @@ rex.bind("c", function(ctx)
   if selected == nil or (selected.session_key or "") == "" then
     return false
   end
-  rex.client.queue("session.select", { session_id = inbox_tickets.open(selected.session_key) })
+  select_session(inbox_tickets.open(selected.session_key))
   return true
 end)
 
@@ -74,7 +79,7 @@ rex.bind("enter", function(ctx)
   local result, err = rex.invoke("ticket_start", { key = selected.key })
   if err then error(err, 0) end
   if result and result.session_id then
-    rex.client.queue("session.select", { session_id = result.session_id })
+    select_session(result.session_id)
   end
   return true
 end)
