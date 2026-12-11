@@ -70,6 +70,9 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   name the key or are linked to it. Open merge requests and unresolved tickets come first, newest first within each;
   each row shows its state and age. `glab` and `jira` run in the background when the sidebar opens, once a minute and
   on r, and the result is cached in `~/.local/state/rex-cockpit/for-you-<KEY>.json`. Enter opens a row in the browser.
+  When a fetch fails (`glab` or `jira` exits with an error), the For you header says why in red, with what to do,
+  such as "GitLab: 401 Unauthorized. Renew the token: glab auth login". The old rows stay below it. The message goes
+  once a fetch works again. "No result found" from `jira` is not an error.
 - The sidebar's **Links** section, between For you and Agent notes, lists every URL the session's Claude printed,
   newest first. It reads the transcript of the Claude conversation of the tab's ticket key (from `claude-sessions.json`),
   else the newest transcript for the folder. A link to a merge request or ticket under For you is left out, and so is

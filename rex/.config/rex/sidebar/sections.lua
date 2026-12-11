@@ -13,7 +13,11 @@ local function note_rows(context, runbooks)
 end
 
 return {
-  { title = "For you", color = "\27[35m", rows = function(context) return for_you.rows(context.key) end },
+  {
+    title = "For you", color = "\27[35m",
+    rows = function(context) return for_you.rows(context.key) end,
+    errors = function(context) return for_you.errors(context.key) end,
+  },
   {
     title = "Links", color = "\27[34m",
     rows = function(context) return links.rows(context.folder, context.key, for_you.rows(context.key)) end,

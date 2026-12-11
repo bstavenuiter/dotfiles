@@ -1,6 +1,6 @@
 # REX-19: Sidebar says when For you cannot fetch
 
-Status: open
+Status: done
 
 ## Desired output
 

@@ -14,6 +14,7 @@ local key = rex.args.key ~= "" and rex.args.key or nil
 
 local ESC = "\27"
 local RESET, BOLD, DIM, REVERSE = ESC .. "[0m", ESC .. "[1m", ESC .. "[2m", ESC .. "[7m"
+local RED = ESC .. "[31m"
 
 local lines = {}
 local cursor, top = 1, 1
@@ -45,12 +46,30 @@ local function age(mtime)
   return math.floor(seconds / 86400) .. "d"
 end
 
+local function wrap(text, width)
+  local wrapped, line = {}, ""
+  for word in text:gmatch("%S+") do
+    if line ~= "" and #chars(line) + 1 + #chars(word) > width then
+      wrapped[#wrapped + 1], line = line, word
+    else
+      line = line == "" and word or (line .. " " .. word)
+    end
+  end
+  if line ~= "" then wrapped[#wrapped + 1] = line end
+  return wrapped
+end
+
 local function build_lines()
   local context = { folder = folder, key = key, files = notes.scan(folder, key) }
   local built = {}
   for _, section in ipairs(sections) do
     local section_rows = section.rows(context)
     built[#built + 1] = { kind = "section", key = section.title, section = section, count = #section_rows }
+    for _, message in ipairs(section.errors and section.errors(context) or {}) do
+      for i, text in ipairs(wrap(message, math.max(1, columns - 2))) do
+        built[#built + 1] = { kind = "error", key = section.title .. ":" .. message .. ":" .. i, text = text }
+      end
+    end
     for _, row in ipairs(section_rows) do
       built[#built + 1] = { kind = "row", key = row.path, section = section, row = row }
     end
@@ -61,6 +80,9 @@ end
 local function segments_of(line)
   if line.kind == "section" then
     return { { line.section.title, BOLD .. line.section.color }, { "  " .. line.count, DIM } }
+  end
+  if line.kind == "error" then
+    return { { "  " .. line.text, RED } }
   end
   local when = age(line.row.mtime)
   local state = line.row.state and (line.row.state .. " ") or ""
@@ -244,6 +266,6 @@ rex.every(1, function()
   if links.collect() or fetched then refresh() end
   if measure() then
     io.write(ESC .. "[2J")
-    render()
+    refresh()
   end
 end)

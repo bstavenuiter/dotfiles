@@ -114,6 +114,17 @@ function M.fetch(key)
   }
 end
 
+local function problem(name, done, login)
+  if done.timed_out then return name .. ": no answer within 60 seconds." end
+  local text = (done.stderr ~= "" and done.stderr or done.stdout):gsub("\27%[[%d;]*m", "")
+  local status = text:match("(%d%d%d [%a ]-%a)[%s%p]")
+  if status and (status:find("^401") or status:find("^403")) then
+    return name .. ": " .. status .. ". Renew the token: " .. login
+  end
+  local line = text:match("[^\n]*%S[^\n]*") or ("exit " .. done.code)
+  return name .. ": " .. line:gsub("^%s*", ""):gsub("^✗%s*", ""):gsub("^%a+:%s*", "")
+end
+
 local function result(handle)
   if handle == nil then return nil end
   return handle:wait()
@@ -125,16 +136,34 @@ function M.collect()
   local key, cached = jobs.key, read(jobs.key)
   local mrs, tickets = result(jobs.mrs), result(jobs.tickets)
   jobs = nil
+  cached.errors = cached.errors or {}
   if mrs and mrs.ok then
     cached.mrs = mr_rows(mrs.stdout, key) or cached.mrs
+    cached.errors.gitlab = nil
+  elseif mrs then
+    cached.errors.gitlab = problem("GitLab", mrs, "glab auth login")
   end
   if tickets and tickets.ok then
     cached.tickets = ticket_rows(tickets.stdout, M.jira_server())
+    cached.errors.jira = nil
   elseif tickets and (tickets.stdout .. tickets.stderr):find("No result found", 1, true) then
     cached.tickets = {}
+    cached.errors.jira = nil
+  elseif tickets then
+    cached.errors.jira = problem("Jira", tickets, "jira init")
   end
   write(key, cached)
   return true
+end
+
+function M.errors(key)
+  if key == nil then return {} end
+  local errors = read(key).errors or {}
+  local list = {}
+  for _, source in ipairs({ "gitlab", "jira" }) do
+    if type(errors[source]) == "string" then list[#list + 1] = errors[source] end
+  end
+  return list
 end
 
 function M.rows(key)
