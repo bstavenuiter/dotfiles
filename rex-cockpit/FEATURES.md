@@ -115,7 +115,15 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   and the steps suffix. The time is in seconds since 1970. The hooks make no network calls.
 - `reports/log.lua` reads the files back: `opened(from, to)` and `finished(from, to)` return the rows with
   `from <= time < to`.
-- Today and Statistics come next, as terminal views (`rex do`, like the inbox). Patterns is left out for now.
+- Today comes next, as a terminal view (`rex do`, like the inbox). Patterns is left out for now.
+- **Statistics** (palette, category Reports) opens a tab in the current session with a terminal view
+  (`reports/statistics_view.lua`, run with `rex do`) of the last 30 days. Each count has its own colour, a bar per day
+  in block characters (scaled to its busiest day, `·` for none), and its totals for the last 7 days and today: your
+  merge requests opened and merged (`glab`, any repo), sessions opened and done (from `reports/log.lua`; a Claude
+  session counts done once a day), Jira tickets you reported and tickets assigned to you that went to done (`jira`),
+  and REX tickets created and done (`git log` of the main checkout: the commit that adds the ticket file, and the one
+  that sets its Status to done). Local counts show at once; GitLab and Jira fill in in the background, or show why
+  they failed in red. r counts again, q closes the tab.
 
 ## Git
 

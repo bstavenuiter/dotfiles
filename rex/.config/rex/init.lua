@@ -12,6 +12,7 @@ require("tickets.picker")
 require("watcher")
 require("sidebar")
 require("action_list")
+require("reports.statistics")
 
 -- Move between panes like vim window motions; neovim keeps the key while its title has a split that way (github.com/fdarian/rex-navigator).
 local terminal = "com.superlogical.terminal"

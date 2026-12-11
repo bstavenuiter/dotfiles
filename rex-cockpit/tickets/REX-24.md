@@ -1,6 +1,6 @@
 # REX-24: Statistics view
 
-Status: open
+Status: done
 
 ## Desired output
 
