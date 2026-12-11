@@ -213,3 +213,6 @@ rex.action{
     return { key = key, session_id = start_session(key, title, dir, command, interactive) }
   end,
 }
+
+rex.bind("ctrl+cmd+t", "rex_ticket_new")
+rex.bind("ctrl+cmd+shift+t", "rex_tickets")

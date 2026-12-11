@@ -1,6 +1,6 @@
 # REX-1: Keys for Rex tickets
 
-Status: open
+Status: done
 
 ## Desired output
 

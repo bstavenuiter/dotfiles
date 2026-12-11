@@ -9,10 +9,10 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 ## Rex tickets
 
-- **New Rex Ticket…** (palette) asks what should change, the desired output and an optional description. It writes
+- **⌃⌘T** (palette: New Rex Ticket…) asks what should change, the desired output and an optional description. It writes
   `rex-cockpit/tickets/REX-<n>.md`, commits only that file, makes the worktree `.worktrees/REX-<n>` on branch
   `rex/REX-<n>` and opens a session `REX-<n> <title>` with Claude working on the ticket.
-- **Rex Tickets…** (palette) lists the tickets, open ones first, then newest first. Picking one goes to its
+- **⌃⌘⇧T** (palette: Rex Tickets…) lists the tickets, open ones first, then newest first. Picking one goes to its
   session, or opens one in its worktree (made again if it was removed) and resumes Claude with `claude --continue`.
 - Agents and scripts make and open tickets without prompts: `rex do rex_ticket_new title=… output=… [description=…]`
   and `rex do rex_tickets key=REX-<n>`; these leave the app on the session it shows.
