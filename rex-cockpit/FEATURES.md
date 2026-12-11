@@ -15,9 +15,15 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 - **⌘K** (palette: Tickets…) lists the Jira tickets from the inbox cache and the open REX tickets; a full key that is
   not listed is accepted too. Picking one goes to the session whose label starts with the key, or runs Start Ticket.
-- **Start Ticket…** (palette; `rex do ticket_start key=<KEY>`) goes to the session whose label starts with the key. If
-  there is none, it finds the ticket's folder or worktree from `inbox/tickets.lua` and `~/.config/durable/projects/*.yaml`,
-  opens a session labelled with the key there and starts Claude with "Pick up KEY: read the ticket and restate its goal."
+- **Start Ticket…** (palette; `rex do ticket_start key=<KEY> [project=<id>]`) goes to the session whose label starts
+  with the key. If there is none, it finds the ticket's project in `~/.config/durable/projects/*.yaml`. When several
+  project files claim the Jira project (SHR: sherlock and oldsherlock), it takes the one whose worktree exists, else asks
+  which one, unless `project=<id>` names it. For a repo project without the worktree yet, it makes the worktree from the
+  project file (bare layout: `{ticket:lower}.sherlock` beside `main`, else `.worktrees/<KEY>`) on branch
+  `feature/<KEY>-<slug>` (slug from the ticket title in the inbox cache, or the key alone) from origin's main branch,
+  without upstream. It runs the git commands in the new session's shell, so Rex does not wait on `git fetch`. It opens
+  a session labelled with the key and starts Claude in auto mode (`--permission-mode auto`) with "Pick up KEY: read the
+  ticket and restate its goal."
 - A Claude SessionStart hook (`rex-claude-session`, registered in `~/.claude/settings.json`) records the ticket key
   of the folder name (`REX-4`, `DOOZER-1171.scooter`) or of the Rex session label to the Claude session id in
   `~/.local/state/rex-cockpit/claude-sessions.json`. Start Ticket runs `claude --resume <id>` for a recorded key,
