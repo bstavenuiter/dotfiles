@@ -1,6 +1,6 @@
 # REX-11: Start Ticket makes the worktree and asks the project
 
-Status: open
+Status: done
 
 ## Desired output
 
