@@ -32,8 +32,9 @@ rex.bind("enter", function(ctx)
   file:close()
   if not ok or type(selected) ~= "table" or selected.block_id ~= ctx.block_id then return false end
   if selected.rex_ticket then
-    local _, err = rex.invoke("rex_tickets", { key = selected.rex_ticket })
+    local result, err = rex.invoke("rex_tickets", { key = selected.rex_ticket })
     if err then error(err, 0) end
+    rex.client.queue("session.select", { session_id = result.session_id })
     return true
   end
   if selected.session_id and session_exists(selected.session_id) then
