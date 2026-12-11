@@ -25,6 +25,12 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 - **`rex-land`**, run in a ticket's worktree once its work is committed, rebases it onto the main checkout's branch,
   checks the config, fast-forwards the main checkout, runs `stow rex` and reloads Rex.
 
+## Tickets
+
+- A Claude SessionStart hook (`rex-claude-session`, registered in `~/.claude/settings.json`) records the ticket key
+  of the folder name (`REX-4`, `DOOZER-1171.scooter`) or of the Rex session label to the Claude session id in
+  `~/.local/state/rex-cockpit/claude-sessions.json`.
+
 ## Panes
 
 - **⌘G** opens lazygit in a floating pane in the focused pane's folder.
