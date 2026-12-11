@@ -1,6 +1,6 @@
 # REX-5: ⌘J next waiting session
 
-Status: open
+Status: done
 
 ## Desired output
 
