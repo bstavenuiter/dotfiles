@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -uo pipefail
+export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+
+session=${1:?usage: rex-action-list <rex session id>}
+dir="$HOME/.local/state/rex-cockpit/actions"
+list="$dir/$session.md"
+edit="$dir/$session.edit.md"
+before="$dir/$session.before.md"
+
+pause() {
+  echo "$1"
+  read -rsn1 -p "Press a key to close."
+}
+
+[[ -s $list ]] || { pause "No steps wait on you in this session."; exit 0; }
+cp "$list" "$before"
+
+{
+  echo '<!-- Tick off steps with [x]. Write answers after "Answer:", on as many lines as you like.'
+  echo '     :wq saves the ticks and sends the answers to Claude as one message. :cq closes without changes. -->'
+  echo
+  awk '
+    /^- \[/ { if (q) print "  Answer: "; q = ($0 ~ /^- \[.\] \?/) }
+    /^- \[/ || started { started = 1; print }
+    END { if (q) print "  Answer: " }
+  ' "$list"
+} >"$edit"
+
+nvim +'call search("Answer: $")' +'normal! $' "$edit" || { rm -f "$edit" "$before"; exit 0; }
+
+header=$(awk '/^- \[/ { exit } { print }' "$list")
+steps=$(awk '/^<!--/,/-->/ { next } /^[[:space:]]*Answer:/ { skip = 1; next } /^- \[/ { skip = 0 } !skip && /^- \[|^[[:space:]]+[^[:space:]]/ { print }' "$edit")
+message=$(awk '
+  function flush() { if (q != "" && answer ~ /[^[:space:]]/) { printf "%sQ: %s\nA: %s", sep, q, answer; sep = "\n\n" } q = ""; answer = ""; in_answer = 0 }
+  /^- \[/ { flush(); if ($0 ~ /^- \[.\] \?/) { q = $0; sub(/^- \[.\] \?[[:space:]]*/, "", q) } next }
+  q != "" && /^[[:space:]]*Answer:/ { in_answer = 1; line = $0; sub(/^[[:space:]]*Answer:[[:space:]]*/, "", line); answer = line; next }
+  in_answer { line = $0; sub(/^[[:space:]]+/, "", line); answer = answer (answer == "" ? "" : "\n") line }
+  END { flush() }
+' "$edit")
+rm -f "$edit"
+
+if cmp -s "$list" "$before"; then
+  { [[ -n $header ]] && printf '%s\n' "$header"; printf '%s\n' "$steps"; } >"$list.tmp" && mv "$list.tmp" "$list"
+fi
+rm -f "$before"
+
+[[ -n ${message//[[:space:]]/} ]] || exit 0
+
+target=
+for block in $(rex api call session.list_blocks "$(jq -n --arg s "$session" '{session_id: $s}')" \
+  | jq -r '.blocks[] | select(.creator_name == "com.superlogical.terminal") | .block_id'); do
+  if rex block call -s "$session" -b "$block" program_status '{}' 2>/dev/null \
+    | jq -e '.records[] | select(.effective_app == "claude-code" and (.state == "idle" or .state == "done"))' >/dev/null; then
+    target=$block
+    break
+  fi
+done
+
+if [[ -z $target ]]; then
+  printf '%s\n\n' "$message"
+  pause "Claude is not at its prompt, so these answers were not sent."
+  exit 0
+fi
+rex block call -s "$session" -b "$target" input \
+  "$(jq -n --arg text "$message" '{parts: [{paste: $text}, {key: "enter"}]}')" >/dev/null \
+  || pause "Sending the answers to Claude failed."
