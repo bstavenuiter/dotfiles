@@ -125,7 +125,7 @@ end
 
 local function ask(title, placeholder)
   local answer, why = rex.ui.input{ title = title, placeholder = placeholder, timeout = 1800 }
-  if answer == nil and why ~= "cancelled" then
+  if answer == nil and why ~= "cancelled" and why ~= "busy" then
     error(title .. ": no answer (" .. why .. ")", 0)
   end
   return answer
@@ -192,7 +192,7 @@ rex.action{
       key, why = rex.ui.pick{ title = "Rex tickets", placeholder = "Filter tickets", items = items }
     end
     if key == nil then
-      if why ~= "cancelled" then error("Rex tickets: " .. why, 0) end
+      if why ~= "cancelled" and why ~= "busy" then error("Rex tickets: " .. why, 0) end
       return
     end
 
