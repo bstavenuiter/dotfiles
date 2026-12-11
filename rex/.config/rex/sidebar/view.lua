@@ -5,6 +5,7 @@ local sections = require("sidebar.sections")
 local for_you = require("sidebar.for_you")
 local links = require("sidebar.links")
 local reader = require("sidebar.reader")
+local kinds = require("sidebar.kinds")
 
 local REFRESH_SECONDS = 10
 local FETCH_SECONDS = 60
@@ -63,8 +64,12 @@ local function segments_of(line)
   end
   local when = age(line.row.mtime)
   local state = line.row.state and (line.row.state .. " ") or ""
+  local kind = line.row.url and kinds.describe(line.row.url)
+  local tag = kind and (fit(kind, kinds.WIDTH) .. " ") or ""
   return {
-    { "  " .. fit(line.row.title, math.max(1, columns - 4 - #chars(state) - #when)) .. " ", "" },
+    { "  ", "" },
+    { tag, kind and kinds.COLORS[kind] or "" },
+    { fit(line.row.title, math.max(1, columns - 4 - #tag - #chars(state) - #when)) .. " ", "" },
     { state, line.section.color },
     { when, DIM },
   }

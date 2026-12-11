@@ -1,6 +1,6 @@
 # REX-15: Sidebar rows say what they are
 
-Status: open
+Status: done
 
 ## Desired output
 

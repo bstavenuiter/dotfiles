@@ -75,6 +75,10 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   a create-merge-request link for a branch that has a merge request now. `jq` reads the transcript in the background
   at the same times as For you; the result is cached in `~/.local/state/rex-cockpit/links-<KEY>.json`. Enter opens a
   link in the browser.
+- Every row under For you and Links starts with a coloured tag for its kind, in one column: **MR** (GitLab merge
+  request), **Jira** (ticket), **CI** (GitLab pipeline or job) or **Link** (anything else). GitLab and Jira links show a
+  short reference instead of the URL, such as `ci-templates!81`, `abby pipeline #182111` or `DOOZER-1312` (with its
+  title under For you). Other links show the host and path.
 - Enter on an **Agent notes** or **Runbooks** row converts the file with `pandoc` (GitHub flavor) into HTML with a
   GitHub style in `~/.local/state/rex-cockpit/notes/`, and shows it in a terminal-browser pane under the list. Another
   note replaces it in the same pane, and the page reloads when the file changes. In the note, a link to a markdown file

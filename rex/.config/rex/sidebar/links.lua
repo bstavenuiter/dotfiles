@@ -1,3 +1,5 @@
+local kinds = require("sidebar.kinds")
+
 local M = {}
 
 local HOME = os.getenv("HOME")
@@ -110,7 +112,8 @@ function M.rows(folder, key, for_you_rows)
   local rows = {}
   for url, mtime in pairs(read_json(cache_path(M.name(folder, key))) or {}) do
     if not listed(url, for_you_rows) and not made(url, for_you_rows) then
-      rows[#rows + 1] = { title = url:gsub("^https?://", ""), mtime = mtime, path = url, url = url }
+      local _, title = kinds.describe(url)
+      rows[#rows + 1] = { title = title, mtime = mtime, path = url, url = url }
     end
   end
   table.sort(rows, function(a, b) return a.mtime > b.mtime end)
