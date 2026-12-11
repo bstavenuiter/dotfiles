@@ -33,6 +33,25 @@ local function default_base(git_dir)
   return ref ~= "" and ref:gsub("^origin/", "") or "main"
 end
 
+local VALET = os.getenv("HOME") .. "/.config/valet"
+
+local function served_by_valet(main, main_name)
+  local file = io.open(VALET .. "/config.json")
+  if file then
+    local ok, config = pcall(rex.json.decode, file:read("*a"))
+    file:close()
+    for _, path in ipairs(ok and type(config) == "table" and config.paths or {}) do
+      if path == main then return true end
+    end
+  end
+  local sites = rex.exec({ "ls", VALET .. "/Sites" }, { timeout = 5 })
+  local suffix = "." .. main_name
+  for site in ((sites and sites.stdout) or ""):gmatch("[^\n]+") do
+    if site:sub(-#suffix) == suffix then return true end
+  end
+  return false
+end
+
 local function ask(title, value, placeholder)
   local answer, why = rex.ui.input{ title = title, value = value, placeholder = placeholder, timeout = 600 }
   if answer == nil and why ~= "cancelled" and why ~= "busy" then
@@ -67,17 +86,18 @@ rex.action{
     local main, git_dir = find_main(dir)
     if main == nil then error("Create worktree: " .. dir .. " is not in a git repo", 0) end
     local main_name = main:match("([^/]+)$")
+    local default_valet = served_by_valet(main, main_name) and main_name or ""
 
     local name, valet, base = args.name, args.valet, args.base
     if name == nil then
       name = ask("Worktree name", nil, "Such as TICKET-1232")
       if name == nil or name == "" then return end
-      valet = valet or ask("Valet name after the dot", main_name, "Empty leaves the dot out")
+      valet = valet or ask("Valet name after the dot", default_valet, "Empty leaves the dot out")
       if valet == nil then return end
       base = base or ask("Start from branch", default_base(git_dir))
       if base == nil then return end
     end
-    valet = valet or main_name
+    valet = valet or default_valet
     if base == nil or base == "" then base = default_base(git_dir) end
 
     local branch = name:find("/", 1, true) and name or ("feature/" .. name)

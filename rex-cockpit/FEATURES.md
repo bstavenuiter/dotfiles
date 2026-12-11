@@ -107,10 +107,11 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 - **Create Worktree…** (palette; `rex do create_worktree name=… [valet=…] [base=…] [dir=…]`) makes a worktree of the
   repo the focused terminal is in, as a child of the repo's main folder (the one holding `.bare` or `.git`), such as
-  `~/code/sam-server/TICKET-1232.sam-server`. It asks the name, the Valet name after the dot (the main folder's name by
-  default; empty leaves the dot out) and the branch to start from (origin's default branch). The branch is
+  `~/code/sam-server/TICKET-1232.sam-server`. It asks the name, the Valet name after the dot (empty leaves the dot out) and the branch to start from (origin's default branch). The branch is
   `feature/<name>`, or the name as is when it has a `/`, without upstream. A branch that exists here or on origin is
-  checked out as is. A new tab fetches origin, makes the worktree and leaves a shell in it.
+  checked out as is. A new tab fetches origin, makes the worktree and leaves a shell in it. The Valet name defaults to
+  the main folder's name only when Valet serves the app: the main folder is a parked path, or a link in
+  `~/.config/valet/Sites` ends in `.<main folder>`. Otherwise it defaults to empty.
 
 ## GitLab
 
