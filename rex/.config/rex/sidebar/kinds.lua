@@ -1,6 +1,6 @@
 local M = {}
 
-M.COLORS = { MR = "\27[38;5;208m", Jira = "\27[94m", CI = "\27[33m", Link = "\27[90m" }
+M.COLORS = { MR = "\27[38;5;208m", Jira = "\27[94m", CI = "\27[33m", Link = "\27[90m", REX = "\27[95m", Claude = "\27[38;5;173m" }
 M.WIDTH = 4
 
 local GITLAB = {

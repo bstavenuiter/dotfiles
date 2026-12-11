@@ -1,6 +1,6 @@
 # REX-23: Today view
 
-Status: open
+Status: done
 
 ## Desired output
 

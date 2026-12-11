@@ -1,0 +1,2 @@
+#!/bin/zsh
+exec rex do "${0:A:h}/../../.config/rex/today/worked_on.lua" offset="${1:-0}"

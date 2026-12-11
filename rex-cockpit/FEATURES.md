@@ -115,7 +115,17 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   and the steps suffix. The time is in seconds since 1970. The hooks make no network calls.
 - `reports/log.lua` reads the files back: `opened(from, to)` and `finished(from, to)` return the rows with
   `from <= time < to`.
-- Today comes next, as a terminal view (`rex do`, like the inbox). Patterns is left out for now.
+- **Today** (palette, category Reports) opens a tab in the current session with what was done that day, newest first
+  in each group: your merge requests merged or opened that day in any repo (`glab`), Jira tickets assigned to you that
+  went to done (`jira`), REX tickets landed as done (git log of the dotfiles main checkout) and Claude sessions that
+  finished a turn, with their topic (`finished.tsv`). Each row has a kind tag like the sidebar: **MR**, **Jira**,
+  **REX** or **Claude**. Local rows show at once; GitLab and Jira run in the background and fill in when they answer.
+  j/k move, Enter opens a merge request or Jira ticket in the browser, goes to a Claude session (if it is still open)
+  or goes to a REX ticket's session. [ and ] go a day back and forward, q closes the tab. Enter works through a key
+  binding, like the Inbox, with the selected row in `~/.local/state/rex-cockpit/today-selected.json`.
+- **`rex-cockpit-worked-on [offset]`** prints, as JSON, what the cockpit saw you work on that day (0 today, -1
+  yesterday), in the format of `argus worked-on`: REX tickets landed as done (kind `argus-ticket`, which the nvim
+  `WorkedOn` command reads) and Claude sessions that finished a turn, each with its ticket key and Jira link.
 - **Statistics** (palette, category Reports) opens a tab in the current session with a terminal view
   (`reports/statistics_view.lua`, run with `rex do`) of the last 30 days. Each count has its own colour, a bar per day
   in block characters (scaled to its busiest day, `·` for none), and its totals for the last 7 days and today: your
@@ -124,6 +134,7 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   and REX tickets created and done (`git log` of the main checkout: the commit that adds the ticket file, and the one
   that sets its Status to done). Local counts show at once; GitLab and Jira fill in in the background, or show why
   they failed in red. r counts again, q closes the tab.
+- Patterns is left out for now.
 
 ## Git
 
