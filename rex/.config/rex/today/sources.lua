@@ -5,7 +5,7 @@ local M = {}
 
 local HOME = os.getenv("HOME")
 local ENV = { PATH = "/opt/homebrew/bin:/usr/local/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") }
-local MODULE_DIR = debug.getinfo(1, "S").source:match("^@?(.*)/today/sources%.lua$")
+local MODULE_DIR = debug.getinfo(1, "S").source:match("^@?(.*)/sources%.lua$")
 local UTC_OFFSET = os.time() - os.time(os.date("!*t"))
 
 function M.day_start(offset)
