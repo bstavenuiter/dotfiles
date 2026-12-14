@@ -24,10 +24,11 @@ end
 
 local function work_folder(dir)
   local r = rex.exec({ "git", "rev-parse", "--show-toplevel" }, { cwd = dir, timeout = 5 })
-  if r and r.ok and r.stdout ~= "" then
-    return (r.stdout:gsub("%s+$", ""))
-  end
-  return dir
+  if not (r and r.ok and r.stdout ~= "") then return dir end
+  local top = r.stdout:gsub("%s+$", "")
+  local ticket = dir:sub(#top + 2):match("^[^/]+")
+  if ticket and ticket:match(KEY .. "$") then return top .. "/" .. ticket end
+  return top
 end
 
 local function ticket_key(session_id, folder)
