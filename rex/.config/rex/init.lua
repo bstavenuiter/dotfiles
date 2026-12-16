@@ -37,3 +37,19 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
     return true
   end)
 end
+
+rex.bind("ctrl+[", function()
+  local result, err = rex.block.call(terminal, "title", {})
+  if not result then error(err, 0) end
+  if result.owner ~= nil and result.owner.name == "nvim" then
+    return false
+  end
+  local _, perform_err = rex.client.perform{ action = "pane.copy_mode.enter" }
+  if perform_err then error(perform_err, 0) end
+  return true
+end)
+
+-- Added by `annorex rex install`. Remove these lines to remove Annorex.
+require("annorex").setup{}
+rex.bind("ctrl+shift+a", "annorex_last")
+rex.bind("ctrl+shift+f", "annorex_files")
