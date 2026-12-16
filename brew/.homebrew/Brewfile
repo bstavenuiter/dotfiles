@@ -6,7 +6,6 @@ tap "derailed/k9s"
 tap "devararishivian/tap"
 tap "hashicorp/tap"
 tap "immanuwell/droast", "https://github.com/immanuwell/homebrew-droast.git"
-tap "jorgelbg/tap"
 tap "nikitabobko/tap"
 tap "olets/tap"
 tap "plannotator/tap", trusted: true
