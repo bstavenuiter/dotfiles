@@ -16,7 +16,6 @@ export PATH=$HOME/.config/bin:$HOME/go/bin:$PATH
 
 ## ENVS, the more private ones
 source ~/.zsh_env_vars
-source <(gopass show -n env/zsh 2>/dev/null)
 
 eval "$(fnm env --use-on-cd)"
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
@@ -25,6 +24,8 @@ eval "$(fnm env --use-on-cd)"
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
+
+source <(gopass show -n env/zsh 2>/dev/null)
 
 HISTFILESIZE=10000000
 HISTFILE="$HOME/.zsh_history"
