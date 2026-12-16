@@ -1,5 +1,6 @@
 font-size = 16
-font-family = "FiraCode Nerd Font"
+# font-family = "FiraCode Nerd Font"
+font-family = "Iosevka Term Extended"
 
 # Disable programming ligatures
 font-feature = -calt
@@ -12,7 +13,7 @@ quick-terminal-animation-duration = 0
 # open quick terminal on the monitor with the mouse, avoids creating to small a window
 quick-terminal-screen = mouse
 
-keybind = global:cmd+backquote=toggle_quick_terminal
+# keybind = global:cmd+backquote=toggle_quick_terminal
 
 macos-option-as-alt = true
 
