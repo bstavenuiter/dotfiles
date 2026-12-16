@@ -31,9 +31,11 @@ hold() {
     fi
 }
 
-# Candidate directories, same set as scripts/.local/bin/t.
+# Candidate directories, same set as scripts/.local/bin/t, plus the repos
+# inside ~/code/gcp-tf-managed.
 candidates() {
     find "$HOME/code" -maxdepth 1 -mindepth 1 -type d
+    find "$HOME/code/gcp-tf-managed" -maxdepth 1 -mindepth 1 -type d 2>/dev/null || true
     echo /tmp
     echo "$HOME/Downloads"
 }
