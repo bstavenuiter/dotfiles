@@ -13,7 +13,6 @@ export GPG_TTY=$(tty)
 
 # For Mac OS
 export PATH=$HOME/.config/bin:$HOME/go/bin:$PATH
-alias python3=/opt/homebrew/bin/python3
 
 ## ENVS, the more private ones
 source ~/.zsh_env_vars
@@ -33,6 +32,7 @@ HISTSIZE=10000000
 export SAVEHIST=$HISTSIZE
 setopt SHARE_HISTORY #share history across all sessions
 setopt HIST_IGNORE_ALL_DUPS #ignore duplicate commands like ls -latr
+setopt HIST_IGNORE_SPACE #don't put command in history that start with a space
 
 
 _has() {
@@ -96,9 +96,6 @@ export LC_ALL=en_US.UTF-8
 export ANSIBLE_CONFIG="~/code/ansible/ansible.cfg"
 export ANSIBLE_SSH_USER="bstavenuiter"
 export ACKRC=".acrc"
-
-# Generate 32 chars password
-alias pass="openssl rand -base64 32 | tr -dc _A-Z-a-z-0-9 | head -c 32"
 
 # Keep ~/.homebrew/Brewfile (stowed from the dotfiles repo) in step with what is
 # actually installed, so a new machine can be rebuilt with `brew bundle install
@@ -214,9 +211,6 @@ complete -o nospace -C /opt/homebrew/bin/terraform terraform
 # Generated for envman. Do not edit.
 [ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
 
-# Added by Antigravity
-export PATH="/Users/b.stavenuiter/.antigravity/antigravity/bin:$PATH"
-
 # Pi
 export PATH="/Users/b.stavenuiter/.local/share/fnm/node-versions/v24.9.0/installation/bin:$PATH"
 
@@ -232,3 +226,5 @@ wmo() {
   shift
   workmux open "$wt" --target-name "${wt%.sherlock}" "$@"
 }
+
+. "$HOME/.config/laravel-cli/env.sh"
