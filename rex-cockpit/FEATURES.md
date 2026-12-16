@@ -117,8 +117,9 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 - `reports/log.lua` reads the files back: `opened(from, to)` and `finished(from, to)` return the rows with
   `from <= time < to`.
 - **Report** (palette, category Reports) opens a tab in the current session with a terminal view
-  (`reports/view.lua`, run with `rex do`) with four modes: d Day, w Week, m Month and y Year. It opens in Day mode.
-  [ and ] go one day, week, month or year back and forward, r loads or counts again, q closes the tab.
+  (`reports/view.lua`, run with `rex do`) with five modes: d Day, w Week, m Month, y Year and t Trend. It opens in Day mode.
+  [ and ] go back and forward (a day, week, month, year, or 4 weeks in Trend), r loads or counts again, q closes
+  the tab.
   - **Day** (`today/day.lua`) is what was done that day, newest first in each group: your merge requests merged or
     opened that day in any repo (`glab`), Jira tickets assigned to you that went to done (`jira`), REX tickets closed
     that day (`bd list`) and Claude sessions that finished a turn, with their topic (`finished.tsv`). Each row has a
@@ -130,9 +131,13 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   - **Week**, **Month** and **Year** (`reports/periods.lua`) show the same counts as Statistics, from the same code
     (`reports/counts.lua`), with no list of items: Week has a column per day, Monday to Sunday; Month has a column per
     Monday-to-Sunday week that touches the month (only its days in the month); Year has a column per month. Each count
-    has a total and a small graph, one block character per column scaled to its busiest column (`·` for none). In a
-    narrow tab the columns get narrower, and the graph is left out when it does not fit. Local counts show at once;
-    GitLab and Jira fill in in the background. Jira counts stop at 100 tickets per query, which a year can reach.
+    has a total. In a narrow tab the columns get narrower. Local counts show at once; GitLab and Jira fill in in the
+    background. Jira runs one query per calendar month, because `jira` returns at most 100 tickets per query and
+    ignores the start of a page.
+  - **Trend** (`reports/trend.lua`) shows whether the amount of work changes over time: a line chart in Braille
+    characters for MRs merged, MRs opened, Jira done and Claude sessions done, one point per full week over 26 weeks
+    (the current week is left out, because it is not over), each scaled to its own busiest week, with its maximum and
+    average per week and the months under the last chart. The charts fill the width and height of the tab.
 - **`rex-cockpit-worked-on [offset]`** prints, as JSON, what the cockpit saw you work on that day (0 today, -1
   yesterday), in the format of `argus worked-on`: REX tickets landed as done (kind `argus-ticket`, which the nvim
   `WorkedOn` command reads) and Claude sessions that finished a turn, each with its ticket key and Jira link.

@@ -133,7 +133,7 @@ local function render()
     out[#out + 1] = ESC .. "[K\r\n"
   end
   local footer = notice and { " " .. notice, BLUE }
-    or { " j/k · enter open · [ ] day · r reload · " .. hint, DIM }
+    or { " j/k · enter · [ ] day · r reload · " .. hint, DIM }
   out[#out + 1] = paint({ footer }, columns) .. ESC .. "[K"
   io.write(table.concat(out))
   io.flush()

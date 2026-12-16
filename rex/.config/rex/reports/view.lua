@@ -2,17 +2,18 @@ local root = debug.getinfo(1, "S").source:match("^@?(.*)/reports/view%.lua$")
 package.path = root .. "/?.lua;" .. package.path
 local day = require("today.day")
 local periods = require("reports.periods")
+local trend = require("reports.trend")
 
 local ESC = "\27"
-local HINT = "d/w/m/y day week month year · q close"
-local MODES = { d = "day", w = "week", m = "month", y = "year" }
+local HINT = "d/w/m/y/t day week month year trend · q close"
+local MODES = { d = "day", w = "week", m = "month", y = "year", t = "trend" }
 
 local current
 local columns, height = 80, 24
 
 local function switch(mode)
   if current then current.close() end
-  current = mode == "day" and day or periods
+  current = mode == "day" and day or mode == "trend" and trend or periods
   io.write(ESC .. "[2J")
   current.open{ mode = mode, hint = HINT, columns = columns, height = height }
 end

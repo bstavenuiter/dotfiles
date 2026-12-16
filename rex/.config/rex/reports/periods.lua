@@ -8,7 +8,6 @@ local DAYS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
 local MONTHS = { "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December" }
 local NAMES = { week = "Week", month = "Month", year = "Year" }
-local LEVELS = { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" }
 local LABEL, CELL = 17, 6
 
 local mode = "week"
@@ -19,7 +18,7 @@ local bounds = {}
 local columns = {}
 local jobs = {}
 local width = 80
-local cell_width, with_graph = CELL, true
+local cell_width = CELL
 
 local function day_of_month(at)
   return tostring(os.date("*t", at).day)
@@ -69,23 +68,12 @@ end
 
 local function fit_cells()
   local count = #columns
-  cell_width = math.max(4, math.min(CELL, math.floor((width - LABEL - 5 - count) / (count + 1))))
-  with_graph = LABEL + (count + 1) * cell_width + 5 + count <= width
+  cell_width = math.max(4, math.min(CELL, math.floor((width - LABEL - 2) / (count + 1))))
 end
 
 local function cell(text, color)
   local length = select(2, text:gsub("[^\128-\191]", ""))
   return string.rep(" ", cell_width - length) .. (color or "") .. text .. RESET
-end
-
-local function graph(values, color)
-  local max = 0
-  for _, n in ipairs(values) do max = math.max(max, n) end
-  local out = {}
-  for _, n in ipairs(values) do
-    out[#out + 1] = n == 0 and (DIM .. "·" .. RESET) or (color .. LEVELS[math.max(1, math.ceil(n / max * #LEVELS))] .. RESET)
-  end
-  return table.concat(out)
 end
 
 local function line_of(stat)
@@ -96,16 +84,14 @@ local function line_of(stat)
   elseif result.error then
     return label .. RED .. result.error .. RESET
   end
-  local out, values, sum = { label }, {}, 0
+  local out, sum = { label }, 0
   for _, column in ipairs(columns) do
     local n = 0
     for i = column.from, column.to do n = n + result.days[i] end
     sum = sum + n
-    values[#values + 1] = n
     out[#out + 1] = n == 0 and cell("·", DIM) or cell(tostring(n), stat.color)
   end
   out[#out + 1] = "  " .. cell(tostring(sum), stat.color .. BOLD)
-  if with_graph then out[#out + 1] = "   " .. graph(values, stat.color) end
   return table.concat(out)
 end
 
