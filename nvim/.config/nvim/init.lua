@@ -129,6 +129,9 @@ end, { desc = "Open Laravel app URL in browser" })
 --
 -- search jira
 vim.keymap.set("n", "<leader>js", ':JiraSearch ')
+vim.keymap.set("n", "<leader>jl", '<cmd>JiraLink<CR>', { desc = "Link Jira ticket under cursor" })
+vim.keymap.set("n", "<leader>jL", '<cmd>JiraLinkAll<CR>', { desc = "Link all Jira tickets in buffer" })
+vim.keymap.set("x", "<leader>jL", ':JiraLinkAll<CR>', { desc = "Link all Jira tickets in selection" })
 
 -- Highlight when yanking (copying) text
 --  Try it with `yap` in normal mode

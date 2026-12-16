@@ -382,6 +382,141 @@ local function JiraSearch(q)
     }):find()
 end
 
+local TICKET_PATTERN = "%f[%w]%u[%u%d]*%-%d+%f[^%w]"
+
+-- Ticket-like keys (e.g. SHR-3773) in `line` that aren't already part of a
+-- markdown link or URL. Returns a list of { s, e, key } with 1-based columns.
+local function find_tickets(line)
+    local skip = {}
+    for s, e in line:gmatch("()%b[]%b()()") do
+        table.insert(skip, { s, e - 1 })
+    end
+    for s, e in line:gmatch("()https?://%S+()") do
+        table.insert(skip, { s, e - 1 })
+    end
+
+    local tickets = {}
+    local init = 1
+    while true do
+        local s, e = line:find(TICKET_PATTERN, init)
+        if not s then break end
+        local skipped = false
+        for _, span in ipairs(skip) do
+            if s >= span[1] and e <= span[2] then
+                skipped = true
+                break
+            end
+        end
+        if not skipped then
+            table.insert(tickets, { s = s, e = e, key = line:sub(s, e) })
+        end
+        init = e + 1
+    end
+    return tickets
+end
+
+-- Map of key -> summary for the given keys; unknown keys are left out.
+local function fetch_summaries(keys)
+    local summaries = {}
+    local res = make_request("post", "search/jql", {
+        body = vim.fn.json_encode({
+            jql = "key in (" .. table.concat(keys, ",") .. ")",
+            maxResults = #keys,
+            fields = { "summary" },
+        })
+    })
+    if res.status == 200 then
+        for _, v in ipairs(res.data.issues or {}) do
+            summaries[v.key] = v.fields.summary
+        end
+        return summaries
+    end
+
+    -- A single unknown project (e.g. "UTF-8") fails the whole query, so look each key up on its own
+    for _, key in ipairs(keys) do
+        local r = make_request("get", "issue/" .. key, { query = { fields = "summary" } })
+        if r.status == 200 then
+            summaries[key] = r.data.fields.summary
+        end
+    end
+    return summaries
+end
+
+local function issue_link(key, summary)
+    return "[" .. summary .. "](" .. M.get_browse_url(key) .. ")"
+end
+
+-- Turn the ticket key under the cursor into a markdown link.
+local function JiraLink()
+    local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+    local line = vim.api.nvim_get_current_line()
+
+    local ticket
+    for _, t in ipairs(find_tickets(line)) do
+        if col + 1 >= t.s and col + 1 <= t.e then
+            ticket = t
+            break
+        end
+    end
+    if not ticket then
+        vim.notify("No ticket key under cursor", vim.log.levels.WARN)
+        return
+    end
+
+    local summary = fetch_summaries({ ticket.key })[ticket.key]
+    if not summary then
+        vim.notify("Jira issue " .. ticket.key .. " not found", vim.log.levels.WARN)
+        return
+    end
+
+    vim.api.nvim_buf_set_text(0, row - 1, ticket.s - 1, row - 1, ticket.e, { issue_link(ticket.key, summary) })
+end
+
+-- Turn every ticket key between line1 and line2 (1-based, inclusive) into a markdown link.
+local function JiraLinkAll(line1, line2)
+    local lines = vim.api.nvim_buf_get_lines(0, line1 - 1, line2, false)
+
+    local found, keys, seen = {}, {}, {}
+    for i, line in ipairs(lines) do
+        found[i] = find_tickets(line)
+        for _, t in ipairs(found[i]) do
+            if not seen[t.key] then
+                seen[t.key] = true
+                table.insert(keys, t.key)
+            end
+        end
+    end
+    if #keys == 0 then
+        vim.notify("No ticket keys found", vim.log.levels.INFO)
+        return
+    end
+
+    local summaries = fetch_summaries(keys)
+    local count = 0
+    -- Replace right to left so earlier columns stay valid
+    for i, tickets in ipairs(found) do
+        local row = line1 + i - 2
+        for j = #tickets, 1, -1 do
+            local t = tickets[j]
+            local summary = summaries[t.key]
+            if summary then
+                vim.api.nvim_buf_set_text(0, row, t.s - 1, row, t.e, { issue_link(t.key, summary) })
+                count = count + 1
+            end
+        end
+    end
+
+    local missing = {}
+    for _, key in ipairs(keys) do
+        if not summaries[key] then table.insert(missing, key) end
+    end
+    local msg = string.format("Linked %d Jira tickets", count)
+    if #missing > 0 then
+        msg = msg .. " (not found: " .. table.concat(missing, ", ") .. ")"
+    end
+    vim.notify(msg, vim.log.levels.INFO)
+end
+
 local function get_my_account_id()
     local res = make_request("get", "myself")
     if res.status == 200 and res.data then
@@ -540,6 +675,13 @@ M.setup = function(config)
         local args = opts.fargs[1] or ""
         JiraSearch(args)
     end, { nargs = '*' })
+
+    vim.api.nvim_create_user_command('JiraLink', JiraLink,
+        { desc = "Turn the ticket key under the cursor into a markdown link" })
+
+    vim.api.nvim_create_user_command('JiraLinkAll', function(opts)
+        JiraLinkAll(opts.line1, opts.line2)
+    end, { range = "%", desc = "Turn every ticket key in the range (default: whole buffer) into a markdown link" })
 
     vim.api.nvim_create_user_command('JiraWorkedOn', function(opts)
         local offset = tonumber(opts.fargs[1]) or 0
