@@ -17,6 +17,7 @@ alias python3=/opt/homebrew/bin/python3
 
 ## ENVS, the more private ones
 source ~/.zsh_env_vars
+source <(gopass show -n env/zsh 2>/dev/null)
 
 eval "$(fnm env --use-on-cd)"
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
