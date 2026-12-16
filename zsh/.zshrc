@@ -8,6 +8,7 @@ export HISTCONTROL=ignorespace
 export USE_GKE_GCLOUD_AUTH_PLUGIN=True
 export TMPDIR=/tmp
 export HOMEBREW_NO_AUTO_UPDATE=1
+export GPG_TTY=$(tty)
 
 
 # For Mac OS
