@@ -7,7 +7,8 @@ The Argus features, built as Rex config in Lua. The plan is `rex-cockpit/PLAN.md
 
 - `rex/.config/rex/` is the stow package Rex loads: `init.lua` has one `require` line per module.
 - `rex/.local/bin/` holds scripts, such as `rex-land`.
-- `rex-cockpit/tickets/REX-<n>.md` are the tickets. Each one is worked in `.worktrees/REX-<n>` on branch `rex/REX-<n>`.
+- The tickets are local beads issues (`bd`, in `.beads/`, not in git): `bd show REX-<n>`. Each one is worked in
+  `.worktrees/REX-<n>` on branch `rex/REX-<n>`.
 - `~/.config/rex` links to the main checkout, so a worktree has no effect until it lands.
 
 ## Working on a REX ticket
@@ -15,8 +16,8 @@ The Argus features, built as Rex config in Lua. The plan is `rex-cockpit/PLAN.md
 1. Read the Lua API before you guess: `rex __internal skill`, `https://www.superlogical.com/rex/docs/reference/lua.md`,
    `rex api describe <method>`.
 2. Check the worktree's config: `rex config check "$PWD/rex/.config/rex/init.lua"`. It exits 1 on errors.
-3. Commit only your own files. Message: `rex: REX-<n> <what and why>`. Set the ticket's Status to done in the commit
-   that finishes it.
+3. Commit only your own files. Message: `rex: REX-<n> <what and why>`. When the desired output is met, run
+   `bd close REX-<n>`.
 4. Run `rex-land`. It rebases onto the main checkout's branch, checks the config, fast-forwards, runs `stow rex` and
    `rex config reload`. If it says the branch moved, run it again.
 

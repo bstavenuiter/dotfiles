@@ -35,8 +35,8 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 ## Rex tickets
 
-- **⌃⌘T** (palette: New Rex Ticket…) asks what should change, the desired output and an optional description. It writes
-  `rex-cockpit/tickets/REX-<n>.md`, commits only that file, makes the worktree `.worktrees/REX-<n>` on branch
+- **⌃⌘T** (palette: New Rex Ticket…) asks what should change, the desired output and an optional description. It creates
+  the beads issue `REX-<n>` (`bd create`, local only, not in git), makes the worktree `.worktrees/REX-<n>` on branch
   `rex/REX-<n>` and opens a session `REX-<n> <title>` with Claude working on the ticket.
 - **⌃⌘⇧T** (palette: Rex Tickets…) lists the tickets, open ones first, then newest first. Picking one goes to its
   session, or opens one in its worktree (made again if it was removed) and resumes Claude with `claude --continue`.
@@ -118,7 +118,7 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   `from <= time < to`.
 - **Today** (palette, category Reports) opens a tab in the current session with what was done that day, newest first
   in each group: your merge requests merged or opened that day in any repo (`glab`), Jira tickets assigned to you that
-  went to done (`jira`), REX tickets landed as done (git log of the dotfiles main checkout) and Claude sessions that
+  went to done (`jira`), REX tickets closed that day (`bd list`) and Claude sessions that
   finished a turn, with their topic (`finished.tsv`). Each row has a kind tag like the sidebar: **MR**, **Jira**,
   **REX** or **Claude**. Local rows show at once; GitLab and Jira run in the background and fill in when they answer.
   j/k move, Enter opens a merge request or Jira ticket in the browser, goes to a Claude session (if it is still open)
@@ -133,8 +133,7 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   totals for the last 7 days and today: your
   merge requests opened and merged (`glab`, any repo), sessions opened and done (from `reports/log.lua`; a Claude
   session counts done once a day), Jira tickets you reported and tickets assigned to you that went to done (`jira`),
-  and REX tickets created and done (`git log` of the main checkout: the commit that adds the ticket file, and the one
-  that sets its Status to done). Local counts show at once; GitLab and Jira fill in in the background, or show why
+  and REX tickets created and done (`bd list`: when the issue was created and closed). Local counts show at once; GitLab and Jira fill in in the background, or show why
   they failed in red. r counts again, q closes the tab.
 - **Week** (palette, category Reports) opens a tab in the current session with a terminal view
   (`reports/week_view.lua`, run with `rex do`) of one calendar week, Monday to Sunday, starting with the current week.

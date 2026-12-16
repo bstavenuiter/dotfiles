@@ -1,10 +1,9 @@
-local root = debug.getinfo(1, "S").source:match("^@?(.*)/reports/counts%.lua$")
 local log = require("reports.log")
+local beads = require("meta.beads")
 
 local M = {}
 
 local ENV = { PATH = "/opt/homebrew/bin:/usr/local/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") }
-local TICKETS = "rex-cockpit/tickets/REX-*.md"
 local ESC = "\27"
 
 M.STATS = {
@@ -51,49 +50,15 @@ local function epoch(text, utc)
   return utc and local_time + UTC_OFFSET or local_time
 end
 
-local function main_checkout()
-  local r = rex.exec({ "git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir" }, { timeout = 5 })
-  if r and r.ok then return (r.stdout:gsub("%s+$", ""):gsub("/[^/]+$", "")) end
-end
-
-local function git_log(bounds, args)
-  local repo = main_checkout()
-  if repo == nil then return nil, "git: no main checkout" end
-  local argv = { "git", "-C", repo, "log", "--since=@" .. bounds[1] }
-  for _, arg in ipairs(args) do argv[#argv + 1] = arg end
-  local r, err = rex.exec(argv, { timeout = 10 })
-  if r == nil then return nil, "git: " .. tostring(err) end
-  if not r.ok then return nil, "git log: " .. (r.stderr:match("[^\n]+") or "failed") end
-  return r.stdout
-end
-
-local function rex_created(bounds)
-  local out, err = git_log(bounds, { "--format=%x00%ct", "--name-only", "--diff-filter=A", "--", TICKETS })
-  if out == nil then return nil, err end
-  local moments = {}
-  for commit in out:gmatch("%z([^%z]*)") do
-    local at = tonumber(commit:match("^(%d+)"))
-    for _ in commit:gmatch("\n(rex%-cockpit/tickets/REX%-%d+%.md)") do
-      moments[#moments + 1] = at
-    end
+local function rex_tickets(bounds)
+  local issues, err = beads.list()
+  if issues == nil then return nil, nil, err end
+  local created, done = {}, {}
+  for _, issue in ipairs(issues) do
+    created[#created + 1] = epoch(issue.created_at or "", true)
+    if issue.status == "closed" then done[#done + 1] = epoch(issue.closed_at or "", true) end
   end
-  return per_day(bounds, moments)
-end
-
-local function rex_done(bounds)
-  local out, err = git_log(bounds, { "--format=%x00%ct", "-p", "--unified=0", "-G^Status: done", "--", TICKETS })
-  if out == nil then return nil, err end
-  local done = {}
-  for commit in out:gmatch("%z([^%z]*)") do
-    local at, file = tonumber(commit:match("^(%d+)")), nil
-    for line in commit:gmatch("[^\n]+") do
-      file = line:match("^%+%+%+ b/(.+)$") or file
-      if file and line:match("^%+Status:%s*done%s*$") then done[file] = at end
-    end
-  end
-  local moments = {}
-  for _, at in pairs(done) do moments[#moments + 1] = at end
-  return per_day(bounds, moments)
+  return per_day(bounds, created), per_day(bounds, done)
 end
 
 local function sessions(bounds)
@@ -120,8 +85,9 @@ function M.count_local(bounds, results)
   local opened, done = sessions(bounds)
   set(results, "sessions_opened", opened)
   set(results, "sessions_done", done)
-  set(results, "rex_created", rex_created(bounds))
-  set(results, "rex_done", rex_done(bounds))
+  local rex_created, rex_done, err = rex_tickets(bounds)
+  set(results, "rex_created", rex_created, err)
+  set(results, "rex_done", rex_done, err)
 end
 
 local function start(argv)

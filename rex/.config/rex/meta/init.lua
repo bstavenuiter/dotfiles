@@ -2,6 +2,7 @@ local SHELL = "com.superlogical.terminal.shell"
 local REX = os.getenv("HOME") .. "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
 
 local module_dir = debug.getinfo(1, "S").source:match("^@?(.*)/init%.lua$")
+local beads = require("meta.beads")
 
 local function run(argv, cwd)
   local r = rex.exec(argv, { cwd = cwd, timeout = 20 })
@@ -16,10 +17,6 @@ local function repo_root()
   return run({ "git", "rev-parse", "--show-toplevel" }, module_dir)
 end
 
-local function tickets_dir(root)
-  return root .. "/rex-cockpit/tickets"
-end
-
 local function read(path)
   local file = io.open(path)
   if file == nil then return nil end
@@ -32,39 +29,31 @@ local function shell_quote(text)
   return "'" .. text:gsub("'", "'\\''") .. "'"
 end
 
-local function ticket_numbers(root)
-  local listing = rex.exec({ "ls", tickets_dir(root) }, { timeout = 5 })
-  local numbers = {}
-  for name in ((listing and listing.stdout) or ""):gmatch("[^\n]+") do
-    local n = name:match("^REX%-(%d+)%.md$")
-    if n then numbers[#numbers + 1] = tonumber(n) end
-  end
-  return numbers
-end
-
-local function tickets(root)
+local function tickets()
+  local issues, err = beads.list()
   local list = {}
-  for _, n in ipairs(ticket_numbers(root)) do
-    local key = "REX-" .. n
-    local text = read(tickets_dir(root) .. "/" .. key .. ".md") or ""
-    list[#list + 1] = {
-      key    = key,
-      number = n,
-      title  = text:match("^# REX%-%d+: ([^\n]+)") or key,
-      status = text:match("\nStatus: (%w+)") or "open",
-    }
+  for _, issue in ipairs(issues or {}) do
+    local n = tonumber((issue.id or ""):match("^REX%-(%d+)$"))
+    if n then
+      list[#list + 1] = {
+        key    = issue.id,
+        number = n,
+        title  = issue.title or issue.id,
+        status = issue.status == "closed" and "done" or issue.status,
+      }
+    end
   end
   table.sort(list, function(a, b)
     if (a.status == "done") ~= (b.status == "done") then return a.status ~= "done" end
     return a.number > b.number
   end)
-  return list
+  return list, err
 end
 
 local function prompt_for(key)
-  return "Work on Rex ticket " .. key .. ": rex-cockpit/tickets/" .. key .. ".md. "
+  return "Work on Rex ticket " .. key .. ": read it with `bd show " .. key .. "`. "
     .. "Read rex-cockpit/CLAUDE.md first. If the ticket's intent is unclear, ask me before you change anything. "
-    .. "When the desired output is met, set its Status to done in the commit that finishes it, then run rex-land."
+    .. "When the desired output is met, commit, run `bd close " .. key .. "`, then run rex-land."
 end
 
 local function find_session(key)
@@ -146,23 +135,16 @@ rex.action{
     local description = args.description or (interactive and ask("Description (optional)", "More detail, or leave empty")) or ""
     if description == nil then return end
 
-    local root = repo_root()
+    local existing, err = tickets()
+    if err then error(err, 0) end
     local highest = 0
-    for _, n in ipairs(ticket_numbers(root)) do
-      if n > highest then highest = n end
+    for _, ticket in ipairs(existing) do
+      if ticket.number > highest then highest = ticket.number end
     end
     local key = "REX-" .. (highest + 1)
-    local relative = "rex-cockpit/tickets/" .. key .. ".md"
+    beads.create(key, title, output, description)
 
-    run({ "mkdir", "-p", tickets_dir(root) })
-    local file = assert(io.open(root .. "/" .. relative, "w"))
-    file:write("# " .. key .. ": " .. title .. "\n\nStatus: open\n\n## Desired output\n\n" .. output
-      .. "\n\n## Description\n\n" .. (description ~= "" and description or "—") .. "\n")
-    file:close()
-
-    run({ "git", "add", "--", relative }, root)
-    run({ "git", "commit", "--quiet", "-m", "rex: " .. key .. " ticket: " .. title, "--", relative }, root)
-    local dir = ensure_worktree(root, key)
+    local dir = ensure_worktree(repo_root(), key)
     local session_id = start_session(key, title, dir, "claude " .. shell_quote(prompt_for(key)), interactive)
     return { key = key, worktree = dir, session_id = session_id }
   end,
@@ -177,8 +159,10 @@ rex.action{
   run      = function(_, args)
     local root = repo_root()
     local interactive = args.key == nil
+    local list, err = tickets()
+    if err then error(err, 0) end
     local items = {}
-    for _, ticket in ipairs(tickets(root)) do
+    for _, ticket in ipairs(list) do
       items[#items + 1] = {
         id     = ticket.key,
         title  = ticket.title,
@@ -205,7 +189,7 @@ rex.action{
     end
 
     local title = key
-    for _, ticket in ipairs(tickets(root)) do
+    for _, ticket in ipairs(list) do
       if ticket.key == key then title = ticket.title end
     end
     local dir = ensure_worktree(root, key)
@@ -217,4 +201,4 @@ rex.action{
 rex.bind("ctrl+cmd+t", "rex_ticket_new")
 rex.bind("ctrl+cmd+shift+t", "rex_tickets")
 
-return { repo_root = repo_root, tickets = tickets }
+return { tickets = tickets }

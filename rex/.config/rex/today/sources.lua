@@ -1,11 +1,11 @@
 local log = require("reports.log")
 local for_you = require("sidebar.for_you")
+local beads = require("meta.beads")
 
 local M = {}
 
 local HOME = os.getenv("HOME")
 local ENV = { PATH = "/opt/homebrew/bin:/usr/local/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") }
-local MODULE_DIR = debug.getinfo(1, "S").source:match("^@?(.*)/sources%.lua$")
 local UTC_OFFSET = os.time() - os.time(os.date("!*t"))
 
 function M.day_start(offset)
@@ -25,39 +25,14 @@ local function newest_first(rows)
   return rows
 end
 
-local function main_checkout()
-  local r = rex.exec({ "git", "rev-parse", "--path-format=absolute", "--git-common-dir" }, { cwd = MODULE_DIR, timeout = 5 })
-  return r and r.ok and (r.stdout:gsub("%s+$", ""):gsub("/%.git$", "")) or nil
-end
-
-local function read(path)
-  local file = io.open(path)
-  if file == nil then return "" end
-  local text = file:read("*a")
-  file:close()
-  return text
-end
-
 function M.rex_tickets(since, before)
-  local root = main_checkout()
-  if root == nil then return {}, "REX: no git checkout found" end
-  local r = rex.exec({
-    "git", "-C", root, "log", "HEAD", "--since=@" .. since, "--until=@" .. before,
-    "--format=%x00%ct", "--name-only", "-G^Status: done", "--", "rex-cockpit/tickets/",
-  }, { timeout = 10 })
-  if r == nil or not r.ok then return {}, "REX: git log failed" end
-  local rows, seen = {}, {}
-  for commit in r.stdout:gmatch("%z([^%z]*)") do
-    local at = tonumber(commit:match("^%s*(%d+)"))
-    for key in commit:gmatch("rex%-cockpit/tickets/(REX%-%d+)%.md") do
-      local text = read(root .. "/rex-cockpit/tickets/" .. key .. ".md")
-      if at and not seen[key] and text:match("\nStatus: done") then
-        seen[key] = true
-        rows[#rows + 1] = {
-          kind = "REX", key = key, at = at,
-          title = text:match("^# REX%-%d+: ([^\n]+)") or key,
-        }
-      end
+  local issues, err = beads.list()
+  if issues == nil then return {}, "REX: " .. err end
+  local rows = {}
+  for _, issue in ipairs(issues) do
+    local at = issue.status == "closed" and epoch(issue.closed_at, true)
+    if at and at >= since and at < before then
+      rows[#rows + 1] = { kind = "REX", key = issue.id, at = at, title = issue.title or issue.id }
     end
   end
   return newest_first(rows)

@@ -33,7 +33,7 @@ rex/                         stow package -> ~
   .local/bin/rex-land        land a REX ticket worktree and reload
 rex-cockpit/                 not a stow package
   PLAN.md, FEATURES.md, CLAUDE.md
-  tickets/REX-<n>.md
+.beads/                      REX tickets as beads issues, local only (in .git/info/exclude)
 .worktrees/REX-<n>           one worktree per REX ticket (gitignored)
 ```
 
@@ -60,8 +60,8 @@ rex-cockpit/                 not a stow package
 
 ### 1. Improve the setup from inside it
 
-- **New Rex ticket** (palette): asks "what" and "desired output" with `rex.ui.input`, writes
-  `rex-cockpit/tickets/REX-<n>.md` (Status: open), commits it, makes `.worktrees/REX-<n>` on `rex/REX-<n>`,
+- **New Rex ticket** (palette): asks "what" and "desired output" with `rex.ui.input`, creates
+  the beads issue `REX-<n>` (`bd create`), makes `.worktrees/REX-<n>` on `rex/REX-<n>`,
   and opens a session labelled `REX-<n> <title>` with Claude on it.
 - **Rex tickets** (palette): open ones first; Enter goes to the session or resumes it.
 - **`rex-land`**: rebase the ticket branch onto `main`, fast-forward the main checkout, `rex config reload`.

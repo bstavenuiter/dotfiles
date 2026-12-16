@@ -32,7 +32,7 @@ local function items()
   for _, row in ipairs(inbox_tickets()) do
     add(row.reference, row.title or row.reference, row.status)
   end
-  for _, ticket in ipairs(meta.tickets(meta.repo_root())) do
+  for _, ticket in ipairs(meta.tickets()) do
     if ticket.status ~= "done" then add(ticket.key, ticket.title, ticket.status) end
   end
   return list
