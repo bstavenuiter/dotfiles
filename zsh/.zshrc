@@ -1,6 +1,6 @@
 # Path to your oh-my-zsh installation.
 export ZSH=$HOME/.oh-my-zsh
-export BREW_HOME=$(brew --prefix)
+export BREW_HOME=/opt/homebrew
 export PATH=$PATH:$HOME/.local/bin:$HOME/Library/Python/2.7/bin:$HOME/.cargo/bin
 export DOLLAR=$
 export DYLD_LIBRARY_PATH=/usr/local/opt/openssl/lib:$DYLD_LIBRARY_PATH
@@ -17,7 +17,6 @@ export PATH=$HOME/.config/bin:$HOME/go/bin:$PATH
 ## ENVS, the more private ones
 source ~/.zsh_env_vars
 
-eval "$(fnm env --use-on-cd)"
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
 # Initialization code that may require console input (password prompts, [y/n]
 # confirmations, etc.) must go above this block; everything else may go below.
@@ -25,6 +24,7 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
+eval "$(fnm env --use-on-cd)"
 source <(gopass show -n env/zsh 2>/dev/null)
 
 HISTFILESIZE=10000000
@@ -184,24 +184,6 @@ if [ -f '/Users/b.stavenuiter/google-cloud-sdk/path.zsh.inc' ]; then . '/Users/b
 
 # The next line enables shell command completion for gcloud.
 if [ -f '/Users/b.stavenuiter/google-cloud-sdk/completion.zsh.inc' ]; then . '/Users/b.stavenuiter/google-cloud-sdk/completion.zsh.inc'; fi
-
-# Check if 'kubectl' is a command in $PATH
-if [ $commands[kubectl] ]; then
-
-  # Placeholder 'kubectl' shell function:
-  # Will only be executed on the first call to 'kubectl'
-  kubectl() {
-
-    # Remove this function, subsequent calls will execute 'kubectl' directly
-    unfunction "$0"
-
-    # Load auto-completion
-    source <(kubectl completion zsh)
-
-    # Execute 'kubectl' binary
-    $0 "$@"
-  }
-fi
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
