@@ -214,17 +214,4 @@ complete -o nospace -C /opt/homebrew/bin/terraform terraform
 # Pi
 export PATH="/Users/b.stavenuiter/.local/share/fnm/node-versions/v24.9.0/installation/bin:$PATH"
 
-# workmux: tmux parses `.` as the window/pane separator, so it can't select a
-# window whose name contains one. Derive a dot-free tmux target from the
-# worktree handle (shr-1234.sherlock -> shr-1234).
-wmo() {
-  if [[ -z $1 || $1 == -* ]]; then
-    workmux open "$@"
-    return
-  fi
-  local wt=${1%/}
-  shift
-  workmux open "$wt" --target-name "${wt%.sherlock}" "$@"
-}
-
 . "$HOME/.config/laravel-cli/env.sh"

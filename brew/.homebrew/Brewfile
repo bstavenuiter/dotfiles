@@ -9,7 +9,6 @@ tap "immanuwell/droast", "https://github.com/immanuwell/homebrew-droast.git"
 tap "nikitabobko/tap"
 tap "olets/tap"
 tap "plannotator/tap", trusted: true
-tap "raine/workmux"
 tap "shivammathur/extensions", trusted: { formulae: ["imap-uw", "imap@8.2"] }
 tap "shivammathur/php", trusted: { formulae: ["php@8.1"] }
 # HTTP API client for the terminal
