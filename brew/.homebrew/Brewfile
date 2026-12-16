@@ -3,8 +3,10 @@ tap "ankitpokhrel/jira-cli"
 tap "anomalyco/tap"
 tap "asmvik/formulae", "https://github.com/asmvik/homebrew-formulae.git"
 tap "derailed/k9s"
+tap "devararishivian/tap"
 tap "hashicorp/tap"
 tap "immanuwell/droast", "https://github.com/immanuwell/homebrew-droast.git"
+tap "jorgelbg/tap"
 tap "nikitabobko/tap"
 tap "olets/tap"
 tap "plannotator/tap", trusted: true
@@ -15,12 +17,18 @@ tap "shivammathur/php", trusted: { formulae: ["php@8.1"] }
 brew "ain"
 # Automate deployment, configuration, and upgrading
 brew "ansible"
+# Memory upgrade for your coding agent
+brew "beads"
 # Utility for connecting securely to your Cloud SQL instances
 brew "cloud-sql-proxy"
+# General-purpose scripting language
+brew "php", link: false
 # Dependency Manager for PHP
 brew "composer"
 # Lightweight DNS forwarder and DHCP server
 brew "dnsmasq", restart_service: :changed
+# Secure your credentials in environment variables
+brew "envchain"
 # Simple, fast and user-friendly alternative to find
 brew "fd"
 # Play, record, convert, and stream select audio and video codecs
@@ -45,6 +53,12 @@ brew "node"
 brew "gitlab-ci-local"
 # Open-source GitLab command-line tool
 brew "glab"
+# GNU Privacy Guard (OpenPGP)
+brew "gnupg"
+# Send macOS User Notifications from the command-line
+brew "terminal-notifier"
+# Slightly more awesome Standard Unix Password Manager for Teams
+brew "gopass"
 # Make JSON greppable
 brew "gron"
 # Kubernetes package manager
@@ -53,8 +67,6 @@ brew "helm"
 brew "hunk"
 # Feature-rich interactive Jira CLI
 brew "jira-cli"
-# Textual User Interface for interacting with Atlassian Jira from your shell
-brew "jiratui"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
 # Tool that can switch between kubectl contexts easily and create aliases
@@ -63,6 +75,8 @@ brew "kubectx"
 brew "kubernetes-cli"
 # Simple terminal UI for git commands
 brew "lazygit"
+# Terminal Markdown previewer with a GUI-like experience
+brew "leaf-markdown-viewer"
 # Language Server for the Lua language
 brew "lua-language-server"
 # Just-In-Time Compiler (JIT) for the Lua programming language
@@ -83,6 +97,8 @@ brew "neovim"
 brew "nginx"
 # Port scanning utility for large networks
 brew "nmap"
+# HTTP/DNS scanner configurable via YAML templates
+brew "nuclei"
 # Generate clients, server & docs from an OpenAPI spec (v2, v3)
 brew "openapi-generator"
 # Swiss-army knife of markup format conversion
@@ -95,6 +111,8 @@ brew "php@8.2"
 brew "php@8.3"
 # General-purpose scripting language
 brew "php@8.4", restart_service: :changed, link: true
+# Pinentry for GPG on Mac
+brew "pinentry-mac"
 # Execute binaries from Python packages in isolated environments
 brew "pipx"
 # Runtime developer console, interactive debugger and REPL for PHP
@@ -109,8 +127,6 @@ brew "raylib"
 brew "ripgrep"
 # Organize software neatly under a single directory tree (e.g. /usr/local)
 brew "stow"
-# Send macOS User Notifications from the command-line
-brew "terminal-notifier"
 # CLI tool to generate terraform files from existing infrastructure
 brew "terraformer"
 # Kubernetes YAML manifests to Terraform HCL converter
@@ -121,6 +137,12 @@ brew "tmux"
 brew "tree-sitter-cli"
 # Extremely fast Python package installer and resolver, written in Rust
 brew "uv"
+# Vim-like text editor
+brew "vis", args: ["HEAD"]
+# Executes a program periodically, showing output fullscreen
+brew "watch"
+# CLI for Git worktree management, designed for parallel AI agent workflows
+brew "worktrunk"
 # Access X11 clipboards from the command-line
 brew "xclip"
 # Process YAML, JSON, XML, CSV and properties documents from the CLI
@@ -137,25 +159,30 @@ brew "zsh-autosuggestions"
 brew "agavra/tap/tuicr", trusted: true
 # Kubernetes CLI To Manage Your Clusters In Style!
 brew "derailed/k9s/k9s", trusted: true
-# Dockerfile linter with personality
-brew "immanuwell/droast/droast", trusted: true
+# Annotate coding-agent replies and changed files in a Rex pane, then send the notes back. Antigravity CLI, Claude Code, Codex CLI, OpenCode, Pi, OhMyPi.
+brew "devararishivian/tap/annorex", trusted: true
 # Annotate Markdown in the terminal and send the review to your agent
 brew "plannotator/tap/plannotator-tui", trusted: true
-# Opinionated workflow tool that orchestrates git worktrees and tmux
-brew "raine/workmux/workmux", trusted: true
 # Imap PHP extension
 brew "shivammathur/extensions/imap@8.1", trusted: true
+# Command-line interface for 1Password
+cask "1password-cli"
 # AeroSpace is an i3-like tiling window manager for macOS
 cask "nikitabobko/tap/aerospace", trusted: true
 # Database version management tool
 cask "dbngin"
 # App to build and share containerised applications and microservices
 cask "docker-desktop"
+# Fira Code patched with Nerd Fonts developer icons
 cask "font-fira-code-nerd-font"
+# Narrow monospaced coding typeface with configurable character shapes
+cask "font-iosevka"
 # Set of tools to manage resources and applications hosted on Google Cloud
 cask "gcloud-cli"
 # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "ghostty"
+# Desktop automation application
+cask "hammerspoon"
 # Speech to text application
 cask "handy"
 # Open-source keystroke visualiser
@@ -166,6 +193,8 @@ cask "mongodb-compass"
 cask "ngrok"
 # Control your tools with a few keystrokes
 cask "raycast"
+# Terminal-based web browser
+cask "terminal-browser"
 # Multiplayer code editor
 cask "zed"
 go "github.com/bootdotdev/bootdev"
@@ -175,10 +204,10 @@ go "github.com/bstavenuiter/hellogo"
 go "github.com/laravel-ls/laravel-ls/cmd/laravel-ls"
 go "honnef.co/go/tools/cmd/staticcheck"
 cargo "gcal"
+cargo "leafread"
 cargo "tree-sitter-cli"
 uv "graphifyy"
 npm "@agentclientprotocol/claude-agent-acp"
-npm "@earendil-works/pi-coding-agent"
 npm "@google/gemini-cli"
 npm "@googleworkspace/cli"
 npm "@vtsls/language-server"
