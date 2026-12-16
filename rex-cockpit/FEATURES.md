@@ -116,14 +116,23 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   and the steps suffix. The time is in seconds since 1970. The hooks make no network calls.
 - `reports/log.lua` reads the files back: `opened(from, to)` and `finished(from, to)` return the rows with
   `from <= time < to`.
-- **Today** (palette, category Reports) opens a tab in the current session with what was done that day, newest first
-  in each group: your merge requests merged or opened that day in any repo (`glab`), Jira tickets assigned to you that
-  went to done (`jira`), REX tickets closed that day (`bd list`) and Claude sessions that
-  finished a turn, with their topic (`finished.tsv`). Each row has a kind tag like the sidebar: **MR**, **Jira**,
-  **REX** or **Claude**. Local rows show at once; GitLab and Jira run in the background and fill in when they answer.
-  j/k move, Enter opens a merge request or Jira ticket in the browser, goes to a Claude session (if it is still open)
-  or goes to a REX ticket's session. [ and ] go a day back and forward, q closes the tab. Enter works through a key
-  binding, like the Inbox, with the selected row in `~/.local/state/rex-cockpit/today-selected.json`.
+- **Report** (palette, category Reports) opens a tab in the current session with a terminal view
+  (`reports/view.lua`, run with `rex do`) with four modes: d Day, w Week, m Month and y Year. It opens in Day mode.
+  [ and ] go one day, week, month or year back and forward, r loads or counts again, q closes the tab.
+  - **Day** (`today/day.lua`) is what was done that day, newest first in each group: your merge requests merged or
+    opened that day in any repo (`glab`), Jira tickets assigned to you that went to done (`jira`), REX tickets closed
+    that day (`bd list`) and Claude sessions that finished a turn, with their topic (`finished.tsv`). Each row has a
+    kind tag like the sidebar: **MR**, **Jira**, **REX** or **Claude**. Local rows show at once; GitLab and Jira run in
+    the background and fill in when they answer. j/k move, Enter opens a merge request or Jira ticket in the browser,
+    goes to a Claude session (if it is still open) or goes to a REX ticket's session. Enter works through a key
+    binding, like the Inbox, with the selected row in `~/.local/state/rex-cockpit/today-selected.json`, which only
+    exists in Day mode.
+  - **Week**, **Month** and **Year** (`reports/periods.lua`) show the same counts as Statistics, from the same code
+    (`reports/counts.lua`), with no list of items: Week has a column per day, Monday to Sunday; Month has a column per
+    Monday-to-Sunday week that touches the month (only its days in the month); Year has a column per month. Each count
+    has a total and a small graph, one block character per column scaled to its busiest column (`·` for none). In a
+    narrow tab the columns get narrower, and the graph is left out when it does not fit. Local counts show at once;
+    GitLab and Jira fill in in the background. Jira counts stop at 100 tickets per query, which a year can reach.
 - **`rex-cockpit-worked-on [offset]`** prints, as JSON, what the cockpit saw you work on that day (0 today, -1
   yesterday), in the format of `argus worked-on`: REX tickets landed as done (kind `argus-ticket`, which the nvim
   `WorkedOn` command reads) and Claude sessions that finished a turn, each with its ticket key and Jira link.
@@ -135,13 +144,6 @@ What the Rex setup does today, by area. Add a line with every feature; change or
   session counts done once a day), Jira tickets you reported and tickets assigned to you that went to done (`jira`),
   and REX tickets created and done (`bd list`: when the issue was created and closed). Local counts show at once; GitLab and Jira fill in in the background, or show why
   they failed in red. r counts again, q closes the tab.
-- **Week** (palette, category Reports) opens a tab in the current session with a terminal view
-  (`reports/week_view.lua`, run with `rex do`) of one calendar week, Monday to Sunday, starting with the current week.
-  It shows the same counts as Statistics, from the same code (`reports/counts.lua`): a number per day and a total for
-  the week, with no list of items. Local counts show at once; GitLab and Jira fill in in the background. [ and ] go a
-  week back and forward, r counts again, q closes the tab. m switches to month mode and back: one calendar month,
-  starting with the current month, with one column per Monday-to-Sunday week that touches the month (only its days in
-  the month) and a total for the month. In month mode [ and ] go a month back and forward.
 - Patterns is left out for now.
 
 ## Git

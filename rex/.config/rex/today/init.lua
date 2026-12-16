@@ -1,22 +1,4 @@
-local view = debug.getinfo(1, "S").source:match("^@?(.*)/init%.lua$") .. "/view.lua"
 local SELECTED = os.getenv("HOME") .. "/.local/state/rex-cockpit/today-selected.json"
-
-rex.action{
-  name     = "today",
-  title    = "Today",
-  category = "Reports",
-  keywords = "today worked on done merged merge requests jira rex tickets claude sessions report",
-  run      = function()
-    local _, err = rex.session.new_window{
-      window_label = "Today",
-      layout = rex.layout.block{
-        flavor  = "com.superlogical.terminal.shell",
-        options = { command = { "/bin/zsh", "-lic", "exec rex do '" .. view .. "'" } },
-      },
-    }
-    if err then error(err, 0) end
-  end,
-}
 
 local function session_exists(session_id)
   for _, session in ipairs(rex.call("session.list", {}).sessions) do

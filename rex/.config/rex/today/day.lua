@@ -1,7 +1,7 @@
-local root = debug.getinfo(1, "S").source:match("^@?(.*)/today/view%.lua$")
-package.path = root .. "/?.lua;" .. package.path
 local sources = require("today.sources")
 local kinds = require("sidebar.kinds")
+
+local M = {}
 
 local STATE_DIR = os.getenv("HOME") .. "/.local/state/rex-cockpit"
 local SELECTED = STATE_DIR .. "/today-selected.json"
@@ -24,6 +24,7 @@ local lines = {}
 local cursor, top = 1, 1
 local columns, height = 80, 24
 local notice, notice_timer
+local hint = ""
 
 local function chars(text)
   local list = {}
@@ -132,7 +133,7 @@ local function render()
     out[#out + 1] = ESC .. "[K\r\n"
   end
   local footer = notice and { " " .. notice, BLUE }
-    or { " j/k move · enter open · [ previous day · ] next day · q close", DIM }
+    or { " j/k · enter open · [ ] day · r reload · " .. hint, DIM }
   out[#out + 1] = paint({ footer }, columns) .. ESC .. "[K"
   io.write(table.concat(out))
   io.flush()
@@ -161,7 +162,7 @@ local function load_day()
   render()
 end
 
-rex.every(0.5, function()
+function M.tick()
   if jobs == nil or sources.running(jobs) then return end
   local done = jobs
   jobs = nil
@@ -174,7 +175,7 @@ rex.every(0.5, function()
     if line.row == row then cursor = i end
   end
   render()
-end)
+end
 
 local function activate()
   local row = selected_row()
@@ -186,15 +187,7 @@ local function activate()
   end
 end
 
-local function quit()
-  os.remove(SELECTED)
-  io.write(ESC .. "[?25h" .. ESC .. "[?1049l")
-  io.flush()
-  rex.exec({ "sh", "-c", "stty sane </dev/tty" }, { timeout = 5 })
-  rex.stop(0)
-end
-
-local function handle(sequence)
+function M.handle(sequence)
   if sequence == "k" or sequence == "\27[A" then
     move(cursor - 1)
   elseif sequence == "j" or sequence == "\27[B" then
@@ -208,48 +201,31 @@ local function handle(sequence)
     if offset == 0 then return flash("today is the last day") end
     offset = offset + 1
     return load_day()
-  elseif sequence == "q" then
-    return quit()
+  elseif sequence == "r" then
+    return load_day()
   end
   render()
 end
 
-local pending = ""
-local function on_input(data)
-  pending = pending .. data
-  rex.after(0, function()
-    while pending ~= "" do
-      local sequence = pending:match("^\27%[%a")
-      if sequence == nil and pending:sub(1, 1) == ESC and #pending < 3 then return end
-      sequence = sequence or pending:sub(1, 1)
-      pending = pending:sub(#sequence + 1)
-      handle(sequence)
-    end
-  end)
+function M.open(opts)
+  hint, columns, height, offset = opts.hint, opts.columns, opts.height, 0
+  rex.exec({ "mkdir", "-p", STATE_DIR }, { timeout = 5 })
+  load_day()
 end
 
-local function measure()
-  local size = rex.block.call("com.superlogical.terminal", "size", { block_id = rex.block_id })
-  if size and (size.columns ~= columns or size.rows ~= height) then
-    columns, height = size.columns, size.rows
-    return true
-  end
-  return false
+function M.resize(new_columns, new_height)
+  columns, height = new_columns, new_height
+  render()
 end
 
-assert(rex.exec.start(
-  { "sh", "-c", "stty -icanon -echo min 1 </dev/tty; exec dd bs=1 </dev/tty 2>/dev/null" },
-  { stdout = on_input }
-))
-
-rex.exec({ "mkdir", "-p", STATE_DIR }, { timeout = 5 })
-measure()
-io.write(ESC .. "[?1049h" .. ESC .. "[?25l")
-load_day()
-
-rex.every(1, function()
-  if measure() then
-    io.write(ESC .. "[2J")
-    render()
+function M.close()
+  if notice_timer then notice_timer:cancel() end
+  notice, notice_timer = nil, nil
+  for _, job in pairs(jobs or {}) do
+    if job:running() then job:kill() end
   end
-end)
+  jobs, written = nil, nil
+  os.remove(SELECTED)
+end
+
+return M
