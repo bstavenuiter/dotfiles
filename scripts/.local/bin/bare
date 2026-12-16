@@ -5,6 +5,7 @@ branch=${3:main}
 mkdir $folder
 cd $folder
 git clone --bare $repo .bare
+echo "gitdir: ./.bare" > .git
 cd .bare 
 git worktree add ../main $branch
 cd ../main
