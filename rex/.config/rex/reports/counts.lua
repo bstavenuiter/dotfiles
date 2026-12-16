@@ -95,11 +95,36 @@ local function start(argv)
   return { handle = handle, err = err }
 end
 
-local function jira(jql, column)
-  return start({
-    "jira", "issue", "list", "-q", jql, "--plain", "--no-headers",
-    "--delimiter", "|", "--columns", "key," .. column, "--paginate", "0:100",
-  })
+local JIRA_EACH_QUERY = [[
+columns=$1
+shift
+for jql in "$@"; do
+  if ! out=$(jira issue list -q "$jql" --plain --no-headers --delimiter "|" --columns "$columns" --paginate 0:100 2>&1); then
+    case $out in *"No result found"*) continue ;; esac
+    printf '%s\n' "$out" >&2
+    exit 1
+  fi
+  printf '%s\n' "$out"
+done
+]]
+
+local function month_windows(first, last)
+  local windows, from = {}, first
+  while from < last do
+    local t = os.date("*t", from)
+    local to = math.min(os.time({ year = t.year, month = t.month + 1, day = 1, hour = 0 }), last)
+    windows[#windows + 1] = { os.date("%Y-%m-%d", from), os.date("%Y-%m-%d", to) }
+    from = to
+  end
+  return windows
+end
+
+local function jira(bounds, column, query)
+  local argv = { "sh", "-c", JIRA_EACH_QUERY, "sh", "key," .. column }
+  for _, window in ipairs(month_windows(bounds[1], bounds[#bounds])) do
+    argv[#argv + 1] = query(window[1], window[2])
+  end
+  return start(argv)
 end
 
 local function problem(name, done)
@@ -162,21 +187,18 @@ end
 function M.count_remote(bounds, results)
   for _, id in ipairs({ "mrs_opened", "mrs_merged", "jira_created", "jira_done" }) do results[id] = nil end
   local since = os.date("!%Y-%m-%dT%H:%M:%SZ", bounds[1])
-  local from, to = os.date("%Y-%m-%d", bounds[1]), os.date("%Y-%m-%d", bounds[#bounds])
   return {
     mrs = start({
       "glab", "api", "--paginate",
       "merge_requests?scope=created_by_me&state=all&updated_after=" .. since .. "&per_page=100",
     }),
-    jira_created = jira(
-      'reporter = currentUser() AND created >= "' .. from .. '" AND created < "' .. to .. '"',
-      "created"
-    ),
-    jira_done = jira(
-      'assignee = currentUser() AND statusCategory = Done AND statusCategoryChangedDate >= "' .. from
-        .. '" AND statusCategoryChangedDate < "' .. to .. '"',
-      "updated"
-    ),
+    jira_created = jira(bounds, "created", function(from, to)
+      return 'reporter = currentUser() AND created >= "' .. from .. '" AND created < "' .. to .. '"'
+    end),
+    jira_done = jira(bounds, "updated", function(from, to)
+      return 'assignee = currentUser() AND statusCategory = Done AND statusCategoryChangedDate >= "' .. from
+        .. '" AND statusCategoryChangedDate < "' .. to .. '"'
+    end),
   }
 end
 
