@@ -50,6 +50,10 @@ rex.bind("ctrl+[", function()
 end)
 
 -- Added by `annorex rex install`. Remove these lines to remove Annorex.
-require("annorex").setup{}
-rex.bind("ctrl+shift+a", "annorex_last")
-rex.bind("ctrl+shift+f", "annorex_files")
+local annorex_file = io.open(debug.getinfo(1, "S").source:match("^@?(.*)/init%.lua$") .. "/annorex.lua")
+if annorex_file then
+  annorex_file:close()
+  require("annorex").setup{}
+  rex.bind("ctrl+shift+a", "annorex_last")
+  rex.bind("ctrl+shift+f", "annorex_files")
+end
