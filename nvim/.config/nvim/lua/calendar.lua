@@ -60,11 +60,6 @@ function M.setup()
                     end
                 end
 
-                if #lines == 0 then
-                    vim.notify("No events found for today", vim.log.levels.INFO)
-                    return
-                end
-
                 local file_lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
                 local header = "## " .. today
                 local insert_at = nil
@@ -102,7 +97,11 @@ function M.setup()
                 end
 
                 vim.api.nvim_buf_set_lines(0, 0, -1, false, file_lines)
-                vim.notify(string.format("Added %d calendar events", #lines), vim.log.levels.INFO)
+                if #lines == 0 then
+                    vim.notify("No events found for today", vim.log.levels.INFO)
+                else
+                    vim.notify(string.format("Added %d calendar events", #lines), vim.log.levels.INFO)
+                end
             end,
             on_stderr = function(_, data)
                 local err = table.concat(data, "\n")
