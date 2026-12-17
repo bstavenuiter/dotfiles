@@ -22,6 +22,24 @@ local function inbox_tickets()
   return list
 end
 
+local SPRINT_QUERY = "project = DOOZER AND sprint in openSprints() AND statusCategory != Done"
+
+local function sprint_tickets()
+  local r = rex.exec({
+    "jira", "issue", "list", "-q", SPRINT_QUERY, "--plain", "--no-headers",
+    "--delimiter", "|", "--columns", "key,status,summary", "--paginate", "0:100",
+  }, { timeout = 10 })
+  local list = {}
+  if r == nil or not r.ok then return list end
+  for line in r.stdout:gmatch("[^\n]+") do
+    local key, status, summary = line:match("^%s*([^|]-)%s*|%s*([^|]-)%s*|%s*(.-)%s*$")
+    if key and key:match("^%u[%u%d]*%-%d+$") then
+      list[#list + 1] = { key = key, status = status, summary = summary }
+    end
+  end
+  return list
+end
+
 local function items()
   local list, seen = {}, {}
   local function add(key, title, detail)
@@ -31,6 +49,9 @@ local function items()
   end
   for _, row in ipairs(inbox_tickets()) do
     add(row.reference, row.title or row.reference, row.status)
+  end
+  for _, ticket in ipairs(sprint_tickets()) do
+    add(ticket.key, ticket.summary, ticket.status)
   end
   for _, ticket in ipairs(meta.tickets()) do
     if ticket.status ~= "done" then add(ticket.key, ticket.title, ticket.status) end
