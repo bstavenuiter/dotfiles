@@ -22,14 +22,29 @@ local function inbox_tickets()
   return list
 end
 
-local SPRINT_QUERY = "project = DOOZER AND sprint in openSprints() AND statusCategory != Done"
+local SPRINT = "project = DOOZER AND sprint in openSprints() AND statusCategory != Done"
 
-local function sprint_tickets()
-  local r = rex.exec({
-    "jira", "issue", "list", "-q", SPRINT_QUERY, "--plain", "--no-headers",
+local PATH = "/opt/homebrew/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin")
+
+local function jira_env()
+  local env = { PATH = PATH }
+  local r = rex.exec({ "gopass", "show", "-n", "env/zsh" }, { timeout = 10, env = env })
+  if r and r.ok then
+    env.JIRA_API_TOKEN = r.stdout:match("JIRA_API_TOKEN=[\"']?([^\"'\n]+)")
+  end
+  return env
+end
+
+local function start_query(jql, env)
+  return rex.exec.start({
+    "jira", "issue", "list", "-q", jql, "--plain", "--no-headers",
     "--delimiter", "|", "--columns", "key,status,summary", "--paginate", "0:100",
-  }, { timeout = 10 })
+  }, { timeout = 10, env = env })
+end
+
+local function finish_query(handle)
   local list = {}
+  local r = handle and handle:wait()
   if r == nil or not r.ok then return list end
   for line in r.stdout:gmatch("[^\n]+") do
     local key, status, summary = line:match("^%s*([^|]-)%s*|%s*([^|]-)%s*|%s*(.-)%s*$")
@@ -40,6 +55,13 @@ local function sprint_tickets()
   return list
 end
 
+local function sprint_tickets()
+  local env = jira_env()
+  local mine = start_query(SPRINT .. " AND assignee = currentUser()", env)
+  local others = start_query(SPRINT .. " AND (assignee != currentUser() OR assignee is EMPTY)", env)
+  return finish_query(mine), finish_query(others)
+end
+
 local function items()
   local list, seen = {}, {}
   local function add(key, title, detail)
@@ -47,10 +69,14 @@ local function items()
     seen[key] = true
     list[#list + 1] = { id = key, title = title, subtitle = key, detail = detail, icon = "tag" }
   end
+  local mine, others = sprint_tickets()
+  for _, ticket in ipairs(mine) do
+    add(ticket.key, ticket.summary, ticket.status)
+  end
   for _, row in ipairs(inbox_tickets()) do
     add(row.reference, row.title or row.reference, row.status)
   end
-  for _, ticket in ipairs(sprint_tickets()) do
+  for _, ticket in ipairs(others) do
     add(ticket.key, ticket.summary, ticket.status)
   end
   for _, ticket in ipairs(meta.tickets()) do
