@@ -49,7 +49,8 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 - A watcher (`watcher/watch.lua`, run with `rex do --all` and restarted at each config load) keeps the ticket key
   at the start of a renamed session label: a rename to `fix-login-redirect` becomes `DOOZER-1264 fix-login-redirect`.
-  The key comes from the new label, the old label, or the folder name of a terminal in the session. Sessions without
+  The key comes from the new label, the old label, or the folder name of a terminal in the session (the folder
+  its program runs in, when the terminal reports none). Sessions without
   a ticket keep their name.
 - **Next Waiting Session** (palette, no key) goes to the next session after the current one, in session order, whose
   program status is blocked or done. It wraps around, and does nothing when no other session waits.
@@ -63,9 +64,10 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 ## Sidebar
 
 - **⌘B** (palette: Toggle Sidebar) opens and closes a right split of 30% beside the tab's terminals. It lists the
-  markdown files in the focused terminal's folder (its git root, if it has one), newest first, under **Agent notes**
+  markdown files in the focused terminal's folder (its git root, if it has one; the folder its program runs in, when
+  the terminal reports none), newest first, under **Agent notes**
   and **Runbooks** (files with "runbook" in the name). A folder named for another ticket than the session's (from
-  the session label or the folder name) is left out, and so are `.git`, `node_modules` and `vendor`. j/k move, r
+  the folder name, else the session label) is left out, and so are `.git`, `node_modules` and `vendor`. j/k move, r
   refreshes (it also refreshes every 10 seconds), q closes. The sidebar takes the focus when it opens, so j/k work at
   once; closing it (⌘B or q) puts the focus back on the pane that had it before. ⌘B, because ⌘D is Rex's Split Pane Right. The split
   opens at its width and is not resized after, because auto balance is off.

@@ -15,9 +15,15 @@ local function shell_quote(text)
   return "'" .. text:gsub("'", "'\\''") .. "'"
 end
 
+local function process_dir(block_id)
+  local result = rex.block.call(TERMINAL, "process", { block_id = block_id })
+  if result == nil then return nil end
+  return (result.foreground and result.foreground.cwd) or (result.child and result.child.cwd)
+end
+
 local function terminal_dir(block_id)
   local result = rex.block.call(TERMINAL, "pwd", { block_id = block_id })
-  if result == nil or result.pwd == nil then return nil end
+  if result == nil or result.pwd == nil then return process_dir(block_id) end
   local path = result.pwd:gsub("^file://[^/]*", "")
   return (path:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
 end
@@ -32,13 +38,14 @@ local function work_folder(dir)
 end
 
 local function ticket_key(session_id, folder)
+  local folder_key = folder:match("([^/]+)$"):match(KEY .. "$")
+  if folder_key then return folder_key end
   for _, session in ipairs(rex.call("session.list", {}).sessions) do
     if session.session_id == session_id then
       local key = (session.label or ""):match(KEY)
       if key then return key end
     end
   end
-  return folder:match("([^/]+)$"):match(KEY)
 end
 
 rex.action{

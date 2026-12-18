@@ -32,7 +32,12 @@ local function folder_key(session_id)
       for _, block in ipairs(layer.blocks or {}) do
         if block.creator_name == "com.superlogical.terminal" then
           local result = rex.block(block.block_id):pwd{}
-          local folder = result and result.pwd and result.pwd:match("([^/]+)/?$")
+          local path = result and result.pwd
+          if path == nil then
+            local process = rex.block(block.block_id):process{}
+            path = process and ((process.foreground and process.foreground.cwd) or (process.child and process.child.cwd))
+          end
+          local folder = path and path:match("([^/]+)/?$")
           local key = label_key(folder)
           if key then return key end
         end
