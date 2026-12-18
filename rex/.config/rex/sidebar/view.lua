@@ -144,7 +144,7 @@ local function render()
     end
     out[#out + 1] = ESC .. "[K\r\n"
   end
-  out[#out + 1] = paint({ { " j/k move · enter open · r refresh · q close", DIM } }, columns) .. ESC .. "[K"
+  out[#out + 1] = paint({ { " j/k move · enter open · o browser · r refresh · q close", DIM } }, columns) .. ESC .. "[K"
   io.write(table.concat(out))
   io.flush()
 end
@@ -179,9 +179,19 @@ local function open_row()
   end
 end
 
+local function open_row_in_browser()
+  local line = lines[cursor]
+  if line == nil or line.kind ~= "row" then return end
+  if line.row.url then
+    rex.exec({ "open", line.row.url }, { timeout = 5 })
+  else
+    reader.open_in_browser(line.row.path)
+  end
+end
+
 local KEYS = {
   ["\r"] = "open", ["\n"] = "open", ["\27[A"] = "up", ["\27[B"] = "down", ["\27[5~"] = "page_up", ["\27[6~"] = "page_down",
-  k = "up", j = "down", g = "first", G = "last", r = "refresh", q = "quit",
+  k = "up", j = "down", g = "first", G = "last", o = "browser", r = "refresh", q = "quit",
 }
 
 local function handle(name)
@@ -199,6 +209,8 @@ local function handle(name)
     cursor = #lines
   elseif name == "open" then
     return open_row()
+  elseif name == "browser" then
+    return open_row_in_browser()
   elseif name == "refresh" then
     for_you.fetch(key)
     links.fetch(folder, key)

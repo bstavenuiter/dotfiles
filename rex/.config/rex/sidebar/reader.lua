@@ -84,6 +84,10 @@ local function pane_open()
   return block_id ~= nil and rex.session.describe_block{ block_id = block_id } ~= nil
 end
 
+function M.open_in_browser(path)
+  rex.exec({ "open", file_url(render(path).html) }, { timeout = 5 })
+end
+
 function M.open(path)
   note = render(path)
   if pane_open() then
