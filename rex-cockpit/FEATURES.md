@@ -169,8 +169,9 @@ What the Rex setup does today, by area. Add a line with every feature; change or
 
 ## Open in browser
 
-- **Open Jira Ticket** (palette) opens the Jira ticket of the focused session: the key at the start of its label, else
-  in its folder name.
+- **Open Jira Ticket** (palette) opens the Jira ticket of the focused tab: the key at the start of the tab label, else
+  in the terminal's folder name or its git root, else at the start of the session label. A terminal that reports no
+  folder uses the folder its program runs in.
 - **Open Last Link** (palette) opens the newest link the focused session's Claude printed, read as the sidebar's Links.
 - **Open App in Browser** (palette) opens the Laravel Valet site of the folder the focused terminal is in, for example
   `https://main.sherlock.test`: a linked site (`valet link`) or a folder of a parked path, https when Valet secured it.
