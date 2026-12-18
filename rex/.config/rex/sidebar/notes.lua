@@ -19,7 +19,7 @@ function M.scan(folder, key)
   for _, part in ipairs(other_ticket) do
     argv[#argv + 1] = part
   end
-  for _, part in ipairs({ ")", "-prune", ")", "-o", "(", "-type", "f", "-iname", "*.md", "-exec", "stat", "-f", "%m %N", "{}", "+", ")" }) do
+  for _, part in ipairs({ ")", "-prune", ")", "-o", "(", "-type", "f", "(", "-iname", "*.md", "-o", "-iname", "*.html", ")", "-exec", "stat", "-f", "%m %N", "{}", "+", ")" }) do
     argv[#argv + 1] = part
   end
 

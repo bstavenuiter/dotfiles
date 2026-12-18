@@ -53,6 +53,9 @@ local function modified(path)
 end
 
 local function render(path)
+  if path:lower():match("%.html$") then
+    return { path = path, html = path, mtime = modified(path) }
+  end
   local html = NOTES_DIR .. "/" .. path:gsub("[^%w%.%-]", "-") .. ".html"
   local result = rex.exec({ "pandoc", "-f", "gfm", "-t", "html", "--lua-filter", LINK_FILTER, path },
     { env = ENV, timeout = 10 })
@@ -106,12 +109,12 @@ local function visit(url)
   if url == nil or url == "" or url:match("^about:") then return end
   local path = url:match("^file://[^/]*(/[^#?]*)")
   path = path and decode(path)
-  if path and path:sub(1, #NOTES_DIR + 1) == NOTES_DIR .. "/" then
+  if path and (path == note.html or path:sub(1, #NOTES_DIR + 1) == NOTES_DIR .. "/") then
     handled_url = nil
     if path ~= note.html then show() end
     return
   end
-  local markdown = path and path:lower():match("%.md$")
+  local markdown = path and (path:lower():match("%.md$") or path:lower():match("%.html$"))
   if url ~= handled_url then
     handled_url = url
     if markdown then
